@@ -871,15 +871,41 @@ class Gallery {
 	$base = $this->getConfig('data.gallery.base');
 	$path = $base . $relativePath;
 	if (file_exists($path) && $fd = fopen($path, 'rb')) {
+	    $range = Gallery::parseByteRange(
+		isset($_SERVER['HTTP_RANGE']) ? $_SERVER['HTTP_RANGE'] : null,
+		isset($_SERVER['HTTP_IF_RANGE']) ? $_SERVER['HTTP_IF_RANGE'] : null,
+		$lastModified, $contentLength);
 	    header('Content-Disposition: inline; filename="' . $filename . '"');
 	    header('Last-Modified: ' . $lastModified);
 	    header('Content-type: ' . $mimeType);
-	    header('Content-length: ' . $contentLength);
+	    header('Accept-Ranges: bytes');
 	    header('Expires: ' . $this->getHttpDate(2147483647));
 	    header('Cache-Control: public');
+	    if ($range === false) {
+		header('HTTP/1.1 416 Range Not Satisfiable');
+		header('Content-Range: bytes */' . $contentLength);
+		header('Content-length: 0');
+		fclose($fd);
+		return true;
+	    }
+	    if (is_array($range)) {
+		list ($start, $end) = $range;
+		header('HTTP/1.1 206 Partial Content');
+		header("Content-Range: bytes $start-$end/$contentLength");
+		fseek($fd, $start);
+		$remaining = $end - $start + 1;
+	    } else {
+		$remaining = $contentLength;
+	    }
+	    header('Content-length: ' . $remaining);
 	    set_time_limit(0);
-	    while (!feof($fd)) {
-		print fread($fd, 4096);
+	    while ($remaining > 0 && !feof($fd)) {
+		$bits = fread($fd, min(65536, $remaining));
+		if ($bits === false || $bits === '') {
+		    break;
+		}
+		$remaining -= strlen($bits);
+		print $bits;
 	    }
 	    fclose($fd);
 
@@ -887,6 +913,55 @@ class Gallery {
 	}
 
 	return false;
+    }
+
+    /**
+     * Interpret an HTTP Range request header for a file of the given size.  Only a single
+     * byte range is supported; anything else is ignored, which tells the caller to send the
+     * whole file (allowed by RFC 9110).
+     *
+     * Note: this must not depend on GalleryUtilities, since fastDownload uses it.
+     *
+     * @param string $rangeHeader value of the Range request header, or null
+     * @param string $ifRangeHeader value of the If-Range request header, or null
+     * @param string $lastModified the file's Last-Modified date as sent to the client
+     * @param int $size the size of the file in bytes
+     * @return mixed null to send the whole file, false if the range is unsatisfiable,
+     *               or array(int first byte, int last byte)
+     */
+    static function parseByteRange($rangeHeader, $ifRangeHeader, $lastModified, $size) {
+	if (empty($rangeHeader) || $size <= 0) {
+	    return null;
+	}
+	/* If-Range with a validator that doesn't match means the client's copy is stale */
+	if (!empty($ifRangeHeader) && trim($ifRangeHeader) !== $lastModified) {
+	    return null;
+	}
+	if (!preg_match('/^\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*$/i', $rangeHeader, $regs)) {
+	    /* Malformed, or multiple ranges: ignore */
+	    return null;
+	}
+	list (, $first, $last) = $regs;
+	if ($first === '' && $last === '') {
+	    return null;
+	}
+	if ($first === '') {
+	    /* Suffix range: the final N bytes */
+	    $length = (int)$last;
+	    if ($length <= 0) {
+		return false;
+	    }
+	    return array(max(0, $size - $length), $size - 1);
+	}
+	$first = (int)$first;
+	if ($first >= $size) {
+	    return false;
+	}
+	$last = ($last === '') ? $size - 1 : min((int)$last, $size - 1);
+	if ($last < $first) {
+	    return null;
+	}
+	return array($first, $last);
     }
 
     /**

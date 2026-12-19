@@ -233,30 +233,24 @@ class GalleryMovieItem extends GalleryDataItem {
 	    list ($width, $height) = array($this->getWidth(), $this->getHeight());
 	    switch ($this->getMimeType()) {
 	    case 'video/quicktime':
+	    case 'video/mp4':
+		/*
+		 * Browsers play H.264/AAC QuickTime and MP4 files natively.  Don't give the
+		 * element a type attribute: browsers that report they can't play
+		 * "video/quicktime" will still play an H.264 .mov when left to sniff it.
+		 * Don't set width/height either, since phone videos usually carry a rotation
+		 * flag that swaps the stored dimensions; let the browser size it instead.
+		 */
 		return sprintf(
-		'<object classid="clsid:02BF25D5-8C17-4B23-BC80-D3488ABDDC6B"
-			 codebase="http://www.apple.com/qtactivex/qtplugin.cab"
-			 width="%s" height="%s" id="%s"%s>
-			   <param name="src" value="%s"/>
-			   <param name="controller" value="true"/>
-			   <param name="autoplay" value="true"/>
-			   <param name="loop" value="false"/>
-			   <embed src="%s" width="%s" height="%s" type="%s"
-				  pluginspage="http://www.apple.com/quicktime/download/"
-				  controller="true" autoplay="true" loop="false"/>
-			   <noembed>%s</noembed>
-		 </object>',
-
-		$width, $height + 16,
+		'<video controls="controls" preload="metadata" playsinline="playsinline" id="%s"%s
+			style="max-width: 100%%; max-height: 85vh; height: auto;"
+			src="%s">%s</video>',
 		!empty($params['id']) ? $params['id'] : 'movie',
 		!empty($params['class']) ? ' class="' . $params['class'] . '"' : '',
-		$src, $src,
-		$width, $height + 16,
-		$this->getMimeType(),
+		$src,
 		$fallback);
 
 	    case 'video/mpeg':
-	    case 'video/mp4':
 	    case 'video/x-msvideo':
 	    case 'video/x-ms-wmv':
 		$classId = 'CLSID:05589FA1-C356-11CE-BF01-00AA0055595A';
