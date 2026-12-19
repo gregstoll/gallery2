@@ -156,13 +156,35 @@ class DownloadItemView extends GalleryView {
 	 * here too and set Cache-Control to public when appropriate.
 	 */
 	$phpVm->header('Cache-Control: private');
+	/* Byte ranges let browsers seek in (and, for Safari, play at all) <video> elements */
+	$phpVm->header('Accept-Ranges: bytes');
+
+	$size = (int)$stats[7];
+	$range = Gallery::parseByteRange(GalleryUtilities::getServerVar('HTTP_RANGE'),
+					 GalleryUtilities::getServerVar('HTTP_IF_RANGE'),
+					 GalleryUtilities::getHttpDate($stats[9]), $size);
+	if ($range === false) {
+	    $phpVm->header('HTTP/1.1 416 Range Not Satisfiable');
+	    $phpVm->header('Content-Range: bytes */' . $size);
+	    $phpVm->header('Content-length: 0');
+	    return null;
+	}
+	if (is_array($range)) {
+	    list ($start, $end) = $range;
+	    $phpVm->header('HTTP/1.1 206 Partial Content');
+	    $phpVm->header("Content-Range: bytes $start-$end/$size");
+	    $remaining = $end - $start + 1;
+	} else {
+	    $start = 0;
+	    $remaining = $size;
+	}
 
 	/* If the request method is HEAD, don't send back the body */
 	if ($requestMethod == 'head') {
 	    $phpVm->header('Content-length: 0');
 	} else {
-	    if ($stats[7] > 0) {
-		$phpVm->header('Content-length: ' . $stats[7]);
+	    if ($remaining > 0) {
+		$phpVm->header('Content-length: ' . $remaining);
 	    }
 	    /*
 	     * Don't use readfile() because it buffers the entire file in memory.  Profiling shows
@@ -170,11 +192,17 @@ class DownloadItemView extends GalleryView {
 	     * guaranteeTimeLimit which prevents it from failing on very large files
 	     */
 	    if ($fd = $platform->fopen($data['derivativePath'], 'rb')) {
-		while (true) {
-		    $bits = $platform->fread($fd, 65535);
+		if ($start > 0) {
+		    fseek($fd, $start);
+		}
+		/* A size of 0 means unknown (stat failed), so read until EOF in that case */
+		$readToEof = ($size <= 0);
+		while ($readToEof || $remaining > 0) {
+		    $bits = $platform->fread($fd, $readToEof ? 65535 : min(65535, $remaining));
 		    if (strlen($bits) == 0) {
 			break;
 		    }
+		    $remaining -= strlen($bits);
 		    print $bits;
 		    $gallery->guaranteeTimeLimit(30);
 		}
