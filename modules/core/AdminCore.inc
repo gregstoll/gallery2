@@ -318,6 +318,9 @@ class AdminCoreView extends GalleryView {
 	$lockSystemList = array('database' => $module->translate('Database'),
 				'flock' => $module->translate('File'));
 
+	$urlGenerator =& $gallery->getUrlGenerator();
+	$AdminCore['isHostConfigured'] = $urlGenerator->isHostConfigured();
+
 	$AdminCore['can'] = $can;
 	$AdminCore['sessionTimeList'] = $sessionTimeList;
 	$AdminCore['embeddedMarkupList'] = $embeddedMarkupList;

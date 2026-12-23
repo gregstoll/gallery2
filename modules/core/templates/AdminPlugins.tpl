@@ -112,12 +112,14 @@
     {g->text text="Plugins"}
   </span></span>
 
+  {if $AdminPlugins.isDownloadEnabled}
   <span class="o"><span>
     {capture name=getMoreLink}
     <a href="{g->url arg1="view=core.SiteAdmin" arg2="subView=core.AdminRepository"}">{g->text text="Get More Plugins"}</a>
     {/capture}
     {$smarty.capture.getMoreLink}
   </span></span>
+  {/if}
 </div>
 
 {if $AdminPlugins.showGetMorePluginsTip}

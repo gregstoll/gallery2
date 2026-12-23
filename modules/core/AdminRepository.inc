@@ -58,7 +58,9 @@ class AdminRepositoryController extends AdminRepositoryDownloadAndInstallControl
 	}
 
 	$status = $error = array();
-	if (isset($form['action']['update'])) {
+	if (!GalleryRepository::isDownloadEnabled()) {
+	    /* Nothing to do, the view explains how to enable downloads */
+	} else if (isset($form['action']['update'])) {
 	    /**
 	     * @todo refactor this repository update such that it can be used from Language
 	     * manager.
@@ -169,7 +171,13 @@ class AdminRepositoryView extends GalleryView {
 	    return array($ret, null);
 	}
 
-	$AdminRepository = array();
+	$AdminRepository = array('isDownloadEnabled' => GalleryRepository::isDownloadEnabled());
+	if (!$AdminRepository['isDownloadEnabled']) {
+	    $form['formName'] = 'AdminRepository';
+	    $template->setVariable('AdminRepository', $AdminRepository);
+	    $template->setVariable('controller', 'core.AdminRepository');
+	    return array(null, array('body' => 'modules/core/templates/AdminRepository.tpl'));
+	}
 
 	/* Init repository. */
 	list ($ret, $repositories, $repositoryInitErrorCount) =
@@ -186,7 +194,7 @@ class AdminRepositoryView extends GalleryView {
 	    if ($ret) {
 		return array($ret, null);
 	    }
-	    @$form['repositories'] = unserialize($sources);
+	    @$form['repositories'] = unserialize($sources, array('allowed_classes' => false));
 	}
 	if (empty($form['repositories'])) {
 	    $form['repositories'] = array('released' => 1);

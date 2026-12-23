@@ -80,6 +80,13 @@ class GalleryUrlGenerator {
     var $_host;
 
     /**
+     * Was the host specified, instead of being taken from the current request?
+     * @var boolean
+     * @access private
+     */
+    var $_isHostConfigured;
+
+    /**
      * The protocol of generated URLs, 'http' or 'https'.
      *
      * Index of array = $forceDirect (true/false) only relevant for embedded Gallery
@@ -327,6 +334,7 @@ class GalleryUrlGenerator {
      * @return GalleryStatus a status code
      */
     function init($baseUri=null, $g2Uri=null, $embedSessionString=null) {
+	global $gallery;
 	$this->_embedSessionString = $embedSessionString;
 
 	if (isset($baseUri)) {
@@ -360,12 +368,19 @@ class GalleryUrlGenerator {
 	    $this->_protocol[1] = $this->_protocol[0];
 	}
 
+	$this->_isHostConfigured = !empty($this->_host[0]) && !empty($this->_host[1]);
+
 	/* Set the default value for the host part, if necessary */
 	foreach (array(false, true) as $forceDirect) {
 	    if (empty($this->_host[$forceDirect])) {
-		if (!isset($defaultHost) &&
-		    !($defaultHost = GalleryUtilities::getServerVar('HTTP_X_FORWARDED_HOST'))) {
-		    $defaultHost = GalleryUtilities::getServerVar('HTTP_HOST');
+		if (!isset($defaultHost)) {
+		    /* Clients can send this header too, so only use it if there is a proxy */
+		    if (@$gallery->getConfig('trustForwardedHost')) {
+			$defaultHost = GalleryUtilities::getServerVar('HTTP_X_FORWARDED_HOST');
+		    }
+		    if (empty($defaultHost)) {
+			$defaultHost = GalleryUtilities::getServerVar('HTTP_HOST');
+		    }
 		}
 
 		$this->_host[$forceDirect] = $defaultHost;
@@ -402,6 +417,15 @@ class GalleryUrlGenerator {
 	}
 
 	return null;
+    }
+
+    /**
+     * Is the host name configured, or is it taken from the current request?
+     *
+     * @return boolean true if the host name doesn't depend on the request
+     */
+    function isHostConfigured() {
+	return $this->_isHostConfigured;
     }
 
     /**
