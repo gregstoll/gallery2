@@ -43,7 +43,8 @@ class UserRecoverPasswordAdminController extends GalleryController {
 	    $authFromFile = $platform->is_readable($authFile) ?
 		trim($platform->file_get_contents($authFile)) : '';
 
-	    if ($session->get('core.UserRecoverPasswordAdminAuthKey') != $authFromFile) {
+	    if (!$this->isCorrectAuthString(
+		    $session->get('core.UserRecoverPasswordAdminAuthKey'), $authFromFile)) {
 		$error[] = 'form[error][authString][incorrect]';
 	    }
 
@@ -131,6 +132,22 @@ class UserRecoverPasswordAdminController extends GalleryController {
 
 	return array(null, $results);
     }
+
+    /**
+     * Check the content of login.txt against the auth string that we generated for this session.
+     * A missing auth string (recovery was never started) or a missing / empty login.txt must never
+     * be treated as a match, else anybody could reset any password.
+     *
+     * @param string $authString the auth string from the session, null if there is none
+     * @param string $authStringFromFile the content of login.txt
+     * @return bool true if the user proved to have access to the Gallery directory
+     * @static
+     */
+    static function isCorrectAuthString($authString, $authStringFromFile) {
+	return is_string($authString) && $authString !== ''
+	    && is_string($authStringFromFile)
+	    && hash_equals($authString, $authStringFromFile);
+    }
 }
 
 /**
@@ -167,7 +184,8 @@ class UserRecoverPasswordAdminView extends GalleryView {
 	    $error['authFile']['unreadable'] = 1;
 	} else {
 	    $authStringFromFile = trim($platform->file_get_contents($authFile));
-	    if ($authStringFromFile == $authString) {
+	    if (UserRecoverPasswordAdminController::isCorrectAuthString(
+		    $authString, $authStringFromFile)) {
 		$status['authString']['correct'] = 1;
 	    } else {
 		$error['authString']['incorrect'] = 1;

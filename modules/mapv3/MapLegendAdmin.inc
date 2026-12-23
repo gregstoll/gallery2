@@ -38,6 +38,13 @@ class MapLegendAdminController extends GalleryController {
 	 * @see GalleryController::handleRequest
 	 */
 	public function handleRequest($form) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		include dirname(__FILE__) . '/includes/MapAdminControllerInit.inc';
 
 		/* Sanitize $_POST since this module accesses it directly */
@@ -255,6 +262,13 @@ class MapLegendAdminView extends GalleryView {
 	 * @see GalleryView::loadTemplate
 	 */
 	public function loadTemplate(&$template = null, &$form = null) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		include dirname(__FILE__) . '/includes/MapAdminViewInit.inc';
 		$template->head('modules/mapv3/includes/GoogleMap.css');
 		$form['formName'] = 'MapLegendAdmin';

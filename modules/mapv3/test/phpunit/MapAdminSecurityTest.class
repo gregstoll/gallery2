@@ -1,0 +1,176 @@
+<?php
+
+/*
+ * Gallery - a web based photo album viewer and editor
+ * Copyright (C) 2000-2008 Bharat Mediratta
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of
+ * the GNU General Public License as published by the Free Software Foundation;
+ * either version 2 of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+ * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program;
+ * if not, write to the Free Software Foundation, Inc., 51 Franklin Street - Fifth Floor,
+ * Boston, MA  02110-1301, USA.
+ */
+
+GalleryCoreApi::requireOnce('modules/core/classes/GalleryController.class');
+GalleryCoreApi::requireOnce('modules/core/classes/GalleryView.class');
+GalleryCoreApi::requireOnce('modules/mapv3/classes/mapv3Helper.class');
+
+/**
+ * Test the access checks and the input validation of the site admin pages
+ *
+ * @package map
+ * @subpackage PHPUnit
+ */
+class MapAdminSecurityTest extends GalleryTestCase {
+	public $_pages = array(
+		'MapFilterAdmin',
+		'MapGZoomAdmin',
+		'MapGoogleOverviewAdmin',
+		'MapGroupAdmin',
+		'MapLegendAdmin',
+		'MapMarkersAdmin',
+		'MapRouteAdmin',
+		'MapSiteAdmin',
+		'MapThemeAdmin',
+	);
+
+	public function __construct($methodName) {
+		parent::__construct($methodName);
+	}
+
+	public function setUp($x1 = null) {
+		global $gallery;
+
+		$ret = parent::setUp();
+
+		if ($ret) {
+			return $ret;
+		}
+
+		list($ret, $user) = $this->_createRandomUser();
+
+		if ($ret) {
+			return $ret;
+		}
+
+		$this->_markForCleanup($user);
+		$gallery->setActiveUser($user);
+	}
+
+	public function testAllAdminPagesAreTested() {
+		$found = array();
+
+		foreach (glob(dirname(dirname(dirname(__FILE__))) . '/Map*Admin.inc') as $file) {
+			$found[] = basename($file, '.inc');
+		}
+
+		sort($found);
+		sort($this->_pages);
+		$this->assertEquals($this->_pages, $found);
+	}
+
+	public function testControllersRequireSiteAdmin() {
+		foreach ($this->_pages as $page) {
+			GalleryCoreApi::requireOnce("modules/mapv3/$page.inc");
+
+			$class              = $page . 'Controller';
+			$controller         = new $class();
+			list($ret, $result) = $controller->handleRequest(array('action' => array('cancel' => 1)));
+
+			$this->assertTrue($ret && $ret->getErrorCode() & ERROR_PERMISSION_DENIED, $page);
+			$this->assertEquals(null, $result, "$page result");
+		}
+	}
+
+	public function testViewsRequireSiteAdmin() {
+		foreach ($this->_pages as $page) {
+			GalleryCoreApi::requireOnce("modules/mapv3/$page.inc");
+
+			$class              = $page . 'View';
+			$view               = new $class();
+			$template           = null;
+			$form               = array('formName' => '');
+			list($ret, $result) = $view->loadTemplate($template, $form);
+
+			$this->assertTrue($ret && $ret->getErrorCode() & ERROR_PERMISSION_DENIED, $page);
+			$this->assertEquals(null, $result, "$page result");
+		}
+	}
+
+	public function testIsSafePathComponent() {
+		foreach (array('blue', 'my set', 'set-1.2') as $name) {
+			$this->assertTrue(mapv3Helper::isSafePathComponent($name), $name);
+		}
+
+		foreach (array(null, '', '.', '..', '../x', 'a/b', 'a\\b', "a\0b", array('a')) as $name) {
+			$this->assertFalse(mapv3Helper::isSafePathComponent($name), var_export($name, true));
+		}
+	}
+
+	public function testSaveUploadedImage() {
+		global $gallery;
+
+		$png          = base64_decode(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+		);
+		$realPlatform = $gallery->getPlatform();
+		$tmpDir       = $gallery->getConfig('data.gallery.tmp');
+		$types        = array('png' => IMAGETYPE_PNG);
+
+		foreach (array(
+			// file name, content, expected error, expected name
+			array('ok.png', $png, null, 'ok.png'),
+			array('OK.PNG', $png, null, 'OK.png'),
+			array('../../x.php.png', $png, null, 'x_php.png'),
+			array('x.php', $png, 'badfileselected', null),
+			array('x.gif', $png, 'badfileselected', null),
+			array('.png', $png, 'badfileselected', null),
+			array('x.png', '<?php echo 1;', 'badfileselected', null),
+		) as $case) {
+			$tmpFile  = tempnam($tmpDir, 'map');
+			$platform = new MapAdminSecurityTestPlatform();
+
+			file_put_contents($tmpFile, $case[1]);
+			$gallery->setPlatform($platform);
+
+			$result = mapv3Helper::saveUploadedImage($tmpFile, $case[0], '/images/', $types);
+
+			$gallery->setPlatform($realPlatform);
+
+			if (file_exists($tmpFile)) {
+				unlink($tmpFile);
+			}
+
+			$this->assertEquals(array($case[2], $case[3]), $result, $case[0]);
+			$this->assertEquals(
+				isset($case[3]) ? array('/images/' . $case[3]) : array(),
+				$platform->copied,
+				"$case[0] stored"
+			);
+		}
+	}
+}
+
+class MapAdminSecurityTestPlatform {
+	public $copied = array();
+
+	public function move_uploaded_file($filename) {
+		return $filename;
+	}
+
+	public function copy($source, $destination) {
+		$this->copied[] = $destination;
+
+		return true;
+	}
+
+	public function unlink($filename) {
+		return unlink($filename);
+	}
+}

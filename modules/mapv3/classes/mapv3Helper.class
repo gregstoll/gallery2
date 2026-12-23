@@ -39,6 +39,69 @@ GalleryCoreApi::requireOnce('modules/mapv3/classes/GoogleMapUtilities.class');
 class mapv3Helper extends mapv3Interface_1_0 // and GalleryEventListener
 {
 	/**
+	 * Check whether user input can be used as the name of a single file or directory, i.e. that it
+	 * can't be used to get out of the parent directory.
+	 *
+	 * @param mixed $name
+	 * @return boolean
+	 * @static
+	 */
+	public static function isSafePathComponent($name) {
+		return is_string($name) && $name !== '' && $name[0] != '.' && !preg_match('#[/\\\\\x00-\x1f]#', $name);
+	}
+
+	/**
+	 * Store an uploaded image in a directory below modules/mapv3/images. This directory is served
+	 * by the webserver, so neither the file name nor the mime type sent by the browser are trusted.
+	 *
+	 * @param string $tmpName path of the uploaded file
+	 * @param string $fileName file name sent by the browser
+	 * @param string $directory target directory, with trailing slash
+	 * @param array $allowedTypes (string file extension => int IMAGETYPE_* constant)
+	 * @return array string error key or null on success
+	 *               string name of the stored file
+	 * @static
+	 */
+	public static function saveUploadedImage($tmpName, $fileName, $directory, $allowedTypes) {
+		global $gallery;
+		$platform =& $gallery->getPlatform();
+
+		$extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+		if (!isset($allowedTypes[$extension])) {
+			return array('badfileselected', null);
+		}
+
+		// No dots, since some webservers also execute files like image.php.png
+		$base = preg_replace('/[^A-Za-z0-9_-]+/', '_', pathinfo($fileName, PATHINFO_FILENAME));
+
+		if ($base === '') {
+			return array('badfileselected', null);
+		}
+
+		// This fails for anything that isn't an uploaded file
+		$tmpFile = $platform->move_uploaded_file($tmpName);
+
+		if (!$tmpFile) {
+			return array('notuploaded', null);
+		}
+
+		$imageInfo = @getimagesize($tmpFile);
+
+		if (!$imageInfo || $imageInfo[2] !== $allowedTypes[$extension]) {
+			@$platform->unlink($tmpFile);
+
+			return array('badfileselected', null);
+		}
+
+		$savedName = $base . '.' . $extension;
+		$success   = @$platform->copy($tmpFile, $directory . $savedName);
+		@$platform->unlink($tmpFile);
+
+		return $success ? array(null, $savedName) : array('rightserror', null);
+	}
+
+	/**
 	 * Load and decode module parameters
 	 *
 	 * @param int id of container; check for album-specific settings

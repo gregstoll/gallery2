@@ -37,6 +37,13 @@ class MapMarkersAdminController extends GalleryController {
 	 * @see GalleryController::handleRequest
 	 */
 	public function handleRequest($form) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		include dirname(__FILE__) . '/includes/MapAdminControllerInit.inc';
 
 		/* Sanitize $_POST since this module accesses it directly */
@@ -194,9 +201,9 @@ class MapMarkersAdminController extends GalleryController {
 		if (isset($form['action']['generate'])) {
 			// Check for errors
 
-			if (!array_key_exists('base', $form)) {
+			if (!array_key_exists('base', $form) || !mapv3Helper::isSafePathComponent($form['base'])) {
 				$error[] = 'form[error][base]';
-			} elseif ($form['setname'] == '') {
+			} elseif (!mapv3Helper::isSafePathComponent($form['setname'])) {
 				$error[] = 'form[error][setname]';
 			} elseif ($form['setname'] == 'multi') {
 				$error[] = 'form[error][multiname]';
@@ -388,10 +395,12 @@ class MapMarkersAdminController extends GalleryController {
 		if (isset($form['action']['delete'])) {
 			$status['deleted'] = 0;
 
-			$dir = $basegallerydir . $module_path . 'images/markers/' . $form['deleteMarkerSet'];
+			if (mapv3Helper::isSafePathComponent($form['deleteMarkerSet'])) {
+				$dir = $basegallerydir . $module_path . 'images/markers/' . $form['deleteMarkerSet'];
 
-			// Delete all file in the folder and then delete the folder
-			$status['deleted'] = $platform->recursiveRmdir($dir);
+				// Delete all file in the folder and then delete the folder
+				$status['deleted'] = $platform->recursiveRmdir($dir);
+			}
 
 			// return status and display the Legend Admin Panel again
 			$method                      = empty($error) ? 'redirect' : 'delegate';
@@ -406,19 +415,21 @@ class MapMarkersAdminController extends GalleryController {
 			// checking for error
 			if ($form['name'][1] == '') {
 				$error[] = 'form[error][nofileselected]';
-			} elseif ($form['type'][1] != 'image/png' and $form['type'][1] != 'image/x-png') {
-				$error[] = 'form[error][badfileselected]';
 			} elseif ($form['tmp_name'][1] == '') {
 				$error[] = 'form[error][notuploaded]';
-			} elseif (!move_uploaded_file(
-				$form['tmp_name'][1],
-				$basegallerydir
-				. $module_path . 'images/basemarkers/' . basename($form['name'][1])
-			)
-			) {
-				$error[] = 'form[error][rightserror]';
 			} else {
-				$status['uploaded'] = 1;
+				list($uploadError) = mapv3Helper::saveUploadedImage(
+					$form['tmp_name'][1],
+					$form['name'][1],
+					$basegallerydir . $module_path . 'images/basemarkers/',
+					array('png' => IMAGETYPE_PNG)
+				);
+
+				if ($uploadError) {
+					$error[] = 'form[error][' . $uploadError . ']';
+				} else {
+					$status['uploaded'] = 1;
+				}
 			}
 			$method                      = empty($error) ? 'redirect' : 'delegate';
 			$results['status']           = $status;
@@ -449,18 +460,21 @@ class MapMarkersAdminController extends GalleryController {
 			// checking for error
 			if ($form['name'][2] == '') {
 				$error[] = 'form[error][nofileselected]';
-			} elseif ($form['type'][2] != 'image/png' and $form['type'][2] != 'image/x-png') {
-				$error[] = 'form[error][badfileselected]';
 			} elseif ($form['tmp_name'][2] == '') {
 				$error[] = 'form[error][notuploaded]';
-			} elseif (!move_uploaded_file(
-				$form['tmp_name'][2],
-				$basegallerydir . $module_path . 'images/multi/' . basename($form['name'][2])
-			)
-			) {
-				$error[] = 'form[error][rightserror]';
 			} else {
-				$status['uploaded'] = 1;
+				list($uploadError) = mapv3Helper::saveUploadedImage(
+					$form['tmp_name'][2],
+					$form['name'][2],
+					$basegallerydir . $module_path . 'images/multi/',
+					array('png' => IMAGETYPE_PNG)
+				);
+
+				if ($uploadError) {
+					$error[] = 'form[error][' . $uploadError . ']';
+				} else {
+					$status['uploaded'] = 1;
+				}
 			}
 			$method                      = empty($error) ? 'redirect' : 'delegate';
 			$results['status']           = $status;
@@ -482,6 +496,13 @@ class MapMarkersAdminView extends GalleryView {
 	 * @see GalleryView::loadTemplate
 	 */
 	public function loadTemplate(&$template = null, &$form = null) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		include dirname(__FILE__) . '/includes/MapAdminViewInit.inc';
 
 		include dirname(__FILE__) . '/includes/MapAdminViewInit.inc';

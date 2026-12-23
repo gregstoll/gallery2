@@ -37,12 +37,10 @@ if (!empty($baseURL)) {
 	$base = $baseURL;
 }
 
-	// Make sure the user has permission to do this operation
-	$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
-
-if ($ret) {
-	return $ret->wrap(__FILE__, __LINE__);
-}
+	/*
+	 * Permissions can't be checked here, since a return statement would only end this include.
+	 * The including method must call assertUserIsSiteAdministrator() before including this file.
+	 */
 
 	$status  = array();
 	$results = array();
