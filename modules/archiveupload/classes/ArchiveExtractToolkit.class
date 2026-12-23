@@ -63,16 +63,19 @@ class ArchiveExtractToolkit extends GalleryToolkit {
 	    return array(GalleryCoreApi::error(ERROR_PLATFORM_FAILURE), null, null);
 	}
 
-	/* Set permissions according to core parameter settings */
-	if (!$platform->recursiveChmod($destFilename)) {
-	    return array(GalleryCoreApi::error(ERROR_PLATFORM_FAILURE), null, null);
-	}
-
 	if (!$this->_pruneDirectory($destFilename,
 		    /* Thumbs.db is Windows, the rest are MacOSX */
 		    array('file' => array('Thumbs.db', '.DS_Store', '.Trashes'),
 			  'dir' => array('__MACOSX')),
 		    $params['removeMeta'])) {
+	    return array(GalleryCoreApi::error(ERROR_PLATFORM_FAILURE), null, null);
+	}
+
+	/*
+	 * Set permissions according to core parameter settings.  Do this after symlinks have been
+	 * removed, since chmod follows them.
+	 */
+	if (!$platform->recursiveChmod($destFilename)) {
 	    return array(GalleryCoreApi::error(ERROR_PLATFORM_FAILURE), null, null);
 	}
 
@@ -91,7 +94,8 @@ class ArchiveExtractToolkit extends GalleryToolkit {
 	global $gallery;
 	$platform =& $gallery->getPlatform();
 
-	if (!($dh = $platform->opendir($dir))) {
+	/* Archives can contain directories that we aren't allowed to read */
+	if (!$platform->chmod($dir, 0700) || !($dh = $platform->opendir($dir))) {
 	    return false;
 	}
 	$list = array();

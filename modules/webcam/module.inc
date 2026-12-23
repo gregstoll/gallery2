@@ -228,7 +228,7 @@ class WebCamModule extends GalleryModule {
 	    } else {
 		$tmpFile = $platform->tempnam($tmpDir, 'webcam');
 		list ($successfullyCopied, $response, $headers) =
-		    GalleryCoreApi::fetchWebFile($url, $tmpFile);
+		    GalleryCoreApi::fetchWebFile($url, $tmpFile, array(), array(), true);
 	    }
 	    if (!$successfullyCopied) {
 		/* Can't get the current image.. just keep what we have now */

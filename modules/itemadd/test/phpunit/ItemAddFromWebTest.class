@@ -80,6 +80,7 @@ class ItemAddFromWebTest extends ItemAddPluginTestCase {
 		$this->_savePlatform =& $gallery->getPlatform();
 		$testPlatform = new ItemAddFromWebTestPlatform($this);
 		$gallery->setPlatform($testPlatform);
+		$gallery->_phpVm = new ItemAddFromWebTestPhpVm();
 
 		$this->_session        =& $gallery->getSession();
 		$this->_saveRecentUrls = $this->_session->get('itemadd.view.ItemAddFromWeb.recentUrls');
@@ -854,7 +855,7 @@ class ItemAddFromWebTestPlatform {
 	}
 
 	public function fsockopen($target, $port, &$errno, &$errstr, $timeout) {
-		if ($target == 'www.test.com' && $port == '80') {
+		if ($target == '93.184.216.34' && $port == '80') {
 			return 'test-resource-1';
 		}
 
@@ -1257,5 +1258,14 @@ class ItemAddFromWebTestPlatform {
 	public function exec($cmd) {
 		// In case add of jpeg tries to get 'colorspace' property
 		return array(true, array(''), array());
+	}
+}
+
+/**
+ * Mock name lookups
+ */
+class ItemAddFromWebTestPhpVm extends GalleryPhpVm {
+	public function getHostAddresses($hostname) {
+		return $hostname == 'www.test.com' ? array('93.184.216.34') : array();
 	}
 }

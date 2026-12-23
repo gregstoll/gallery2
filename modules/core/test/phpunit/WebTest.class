@@ -566,6 +566,114 @@ class WebTest extends GalleryTestCase {
 			$this->_outputFile['testFetchHttpsWebFile.tmp']
 		);
 	}
+
+	public function testIsPublicAddress() {
+		GalleryCoreApi::requireOnce('modules/core/classes/helpers/WebHelper_simple.class');
+
+		foreach (array(
+			'8.8.8.8',
+			'100.63.255.255',
+			'100.128.0.1',
+			'172.15.0.1',
+			'172.32.0.1',
+			'223.255.255.255',
+			'2606:4700::1111',
+			'2a00:1450::1',
+		) as $address) {
+			$this->assertTrue(WebHelper_simple::isPublicAddress($address), $address);
+		}
+
+		foreach (array(
+			'',
+			'example.com',
+			'0.0.0.0',
+			'10.1.2.3',
+			'100.64.0.1',
+			'100.127.255.255',
+			'127.0.0.1',
+			'169.254.169.254',
+			'172.16.0.1',
+			'172.31.255.255',
+			'192.168.1.1',
+			'198.19.0.1',
+			'224.0.0.1',
+			'255.255.255.255',
+			'::',
+			'::1',
+			'::7f00:1',
+			'::ffff:127.0.0.1',
+			'64:ff9b::7f00:1',
+			'2001:0:1::1',
+			'2002:7f00:1::',
+			'fc00::1',
+			'fe80::1',
+			'ff02::1',
+		) as $address) {
+			$this->assertFalse(WebHelper_simple::isPublicAddress($address), $address);
+		}
+	}
+
+	public function testFetchPublicOnly() {
+		global $gallery;
+
+		$phpVm           = new WebTestPhpVm();
+		$gallery->_phpVm = $phpVm;
+		$platform        = new UnitTestPlatform();
+		$gallery->setPlatform($platform);
+
+		$phpVm->_addresses = array(
+			'private.test'    => array('192.168.1.1'),
+			'mixed.test'      => array('93.184.216.34', '127.0.0.1'),
+			'unknown.test'    => array(),
+			'redirector.test' => array('93.184.216.34'),
+		);
+
+		// UnitTestPlatform fails for any unexpected call, so this verifies that we don't connect
+		foreach (array('private.test', 'mixed.test', 'unknown.test', '127.0.0.1', '[::1]') as $host) {
+			foreach (array('http', 'https') as $scheme) {
+				list($success) = GalleryCoreApi::fetchWebPage("$scheme://$host/", array(), true);
+				$this->assertFalse($success, "page $scheme $host");
+				list($success) = GalleryCoreApi::fetchWebFile(
+					"$scheme://$host/",
+					'out.tmp',
+					array(),
+					array(),
+					true
+				);
+				$this->assertFalse($success, "file $scheme $host");
+			}
+		}
+
+		// Connects to the verified address, and also verifies redirects
+		$request  = "GET / HTTP/1.0\r\nHost: redirector.test\r\n\r\n";
+		$platform = new UnitTestPlatform();
+		$gallery->setPlatform($platform);
+		$platform->setReply('fsockopen', array('93.184.216.34', 80, null, null, 5), 'fd');
+		$platform->setReply('fwrite', array('fd', $request, null), strlen($request));
+		$platform->setReply('fflush', array('fd'), true);
+		$platform->setReply('fgets', array('fd', 4096), "HTTP/1.0 302 Found\r\n");
+		$platform->setReply('feof', array('fd'), false);
+		$platform->setReply('fgets', array('fd', 4096), "Location: http://private.test/\r\n");
+		$platform->setReply('feof', array('fd'), false);
+		$platform->setReply('fgets', array('fd', 4096), "\r\n");
+		$platform->setReply('feof', array('fd'), true);
+		$platform->setReply('fclose', array('fd'), true);
+
+		list($success) = GalleryCoreApi::fetchWebPage('http://redirector.test/', array(), true);
+		$this->assertFalse($success, 'redirect');
+		$this->assertTrue($platform->isComplete(), $platform->getRemaining());
+	}
+}
+
+/**
+ * Mock name lookups
+ */
+class WebTestPhpVm extends GalleryPhpVm {
+	public $_addresses;
+
+	public function getHostAddresses($hostname) {
+		return $this->_addresses[$hostname];
+	}
 }
 
 /**

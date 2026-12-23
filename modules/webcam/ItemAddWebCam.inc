@@ -65,7 +65,7 @@ class ItemAddWebCam extends ItemAddPlugin {
 	    } else if ($urlComponents['scheme'] == 'http') {
 		$tmpFile = $platform->tempnam($tmpDir, 'webcam');
 		list ($successfullyCopied, $response, $headers) =
-		    GalleryCoreApi::fetchWebFile($url, $tmpFile);
+		    GalleryCoreApi::fetchWebFile($url, $tmpFile, array(), array(), true);
 		if (!$successfullyCopied) {
 		    @$platform->unlink($tmpFile);
 		}

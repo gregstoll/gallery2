@@ -75,9 +75,9 @@ class ArchiveExtractToolkitTest extends GalleryTestCase {
 			array(true, array(), array())
 		);
 		$platform->setReply('chdir', array('testCwd'), true);
-		$platform->setReply('recursiveChmod', array('testDir', null, null), true);
 		$gallery->setPlatform($platform);
 
+		$platform->setReply('chmod', array('testDir', 0700), true);
 		$platform->setReply('opendir', array('testDir'), 'testHand');
 		$platform->setReply('readdir', array('testHand'), '.');
 		$platform->setReply('readdir', array('testHand'), '..');
@@ -87,6 +87,9 @@ class ArchiveExtractToolkitTest extends GalleryTestCase {
 		$platform->setReply('getDirectorySeparator', array(), '/');
 		$platform->setReply('is_link', array('testDir/symlink.jpg'), false);
 		$platform->setReply('is_dir', array('testDir/symlink.jpg'), false);
+
+		// Symlinks need to be removed before this
+		$platform->setReply('recursiveChmod', array('testDir', null, null), true);
 
 		list($ret, $results) = $this->_toolkit->performOperation(
 			'application/zip',
@@ -121,7 +124,7 @@ class ArchiveExtractToolkitTest extends GalleryTestCase {
 			array(true, array(), array())
 		);
 		$platform->setReply('chdir', array('testCwd'), true);
-		$platform->setReply('recursiveChmod', array('testDir', null, null), true);
+		$platform->setReply('chmod', array('testDir', 0700), true);
 		$platform->setReply('opendir', array('testDir'), 'testHand');
 		$platform->setReply('readdir', array('testHand'), '.');
 		$platform->setReply('readdir', array('testHand'), '..');
@@ -143,6 +146,7 @@ class ArchiveExtractToolkitTest extends GalleryTestCase {
 		$platform->setReply('recursiveRmdir', array('testDir/__MACOSX'), true);
 		$platform->setReply('is_link', array('testDir/subdir'), false);
 		$platform->setReply('is_dir', array('testDir/subdir'), true);
+		$platform->setReply('chmod', array('testDir/subdir', 0700), true);
 		$platform->setReply('opendir', array('testDir/subdir'), 'testHand2');
 		$platform->setReply('readdir', array('testHand2'), 'Thumbs.db');
 		$platform->setReply('readdir', array('testHand2'), 'test.png');
@@ -161,6 +165,9 @@ class ArchiveExtractToolkitTest extends GalleryTestCase {
 		$platform->setReply('is_link', array('testDir/test.gif'), false);
 		$platform->setReply('is_dir', array('testDir/test.gif'), false);
 		$gallery->setPlatform($platform);
+
+		// Symlinks need to be removed before this
+		$platform->setReply('recursiveChmod', array('testDir', null, null), true);
 
 		list($ret, $results) = $this->_toolkit->performOperation(
 			'application/zip',
@@ -195,7 +202,7 @@ class ArchiveExtractToolkitTest extends GalleryTestCase {
 			array(true, array(), array())
 		);
 		$platform->setReply('chdir', array('testCwd'), true);
-		$platform->setReply('recursiveChmod', array('testDir', null, null), true);
+		$platform->setReply('chmod', array('testDir', 0700), true);
 		$platform->setReply('opendir', array('testDir'), 'testHand');
 		$platform->setReply('readdir', array('testHand'), '.');
 		$platform->setReply('readdir', array('testHand'), '..');
@@ -206,6 +213,9 @@ class ArchiveExtractToolkitTest extends GalleryTestCase {
 		$platform->setReply('is_link', array('testDir/symlink.jpg'), true);
 		$platform->setReply('unlink', array('testDir/symlink.jpg'), true);
 		$gallery->setPlatform($platform);
+
+		// Symlinks need to be removed before this
+		$platform->setReply('recursiveChmod', array('testDir', null, null), true);
 
 		list($ret, $results) = $this->_toolkit->performOperation(
 			'application/zip',
