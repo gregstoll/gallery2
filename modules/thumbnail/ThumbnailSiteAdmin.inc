@@ -91,10 +91,13 @@ class ThumbnailSiteAdminController extends GalleryController {
 		if ($ret) {
 		    return array($ret, null);
 		}
-		$ret = GalleryCoreApi::unregisterToolkitOperation(
-			'Thumbnail', 'thumbnail', $itemMimeTypesList);
-		if ($ret) {
-		    return array($ret, null);
+		/* An empty list would unregister the operation for every mime type */
+		if (!empty($itemMimeTypesList)) {
+		    $ret = GalleryCoreApi::unregisterToolkitOperation(
+			    'Thumbnail', 'thumbnail', $itemMimeTypesList);
+		    if ($ret) {
+			return array($ret, null);
+		    }
 		}
 		$status = 'delete';
 	    }
