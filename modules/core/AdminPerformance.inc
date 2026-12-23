@@ -45,7 +45,7 @@ class AdminPerformanceController extends GalleryController {
 	    return array($ret, null);
 	}
 	if ($acceleration) {
-	    $acceleration = unserialize($acceleration);
+	    $acceleration = unserialize($acceleration, array('allowed_classes' => false));
 	}
 
 	if (isset($form['action']['save'])) {
@@ -139,7 +139,7 @@ class AdminPerformanceView extends GalleryView {
 		return array($ret, null);
 	    }
 	    if ($acceleration) {
-		$form['acceleration'] = unserialize($acceleration);
+		$form['acceleration'] = unserialize($acceleration, array('allowed_classes' => false));
 	    }
 	    foreach (array('user', 'guest') as $class) {
 		if (!isset($form['acceleration'][$class]['type'])) {

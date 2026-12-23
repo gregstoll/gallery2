@@ -237,7 +237,7 @@ class AdminRewriteView extends GalleryView {
 	    if ($ret) {
 		return array($ret, null);
 	    }
-	    $activeRules = unserialize($activeRules);
+	    $activeRules = unserialize($activeRules, array('allowed_classes' => false));
 
 	    /* Get all modules to walk through and get any rules it provieds */
 	    list ($ret, $modules) = GalleryCoreAPi::fetchPluginStatus('module');
@@ -330,7 +330,7 @@ class AdminRewriteView extends GalleryView {
 		if ($ret) {
 		    return array($ret, null);
 		}
-		$form['accessList'] = unserialize($form['accessList']);
+		$form['accessList'] = unserialize($form['accessList'], array('allowed_classes' => false));
 
 		list ($ret, $allowEmptyReferer) = GalleryCoreApi::getPluginParameter(
 		    'module', 'rewrite', 'allowEmptyReferer');

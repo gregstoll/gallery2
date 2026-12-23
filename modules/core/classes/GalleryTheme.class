@@ -432,7 +432,7 @@ class GalleryTheme extends GalleryPlugin {
 	     *       'module.BlockName', array('param1' => 'value1'))
 	     */
 	    $result = '';
-	    $input = @unserialize($value);
+	    $input = @unserialize($value, array('allowed_classes' => false));
 	    if (!is_array($input)) {
 		$success = false;
 	    } else if (empty($input)) {
@@ -752,7 +752,7 @@ class GalleryTheme extends GalleryPlugin {
 	    if (substr($key, -6) != 'Blocks') {
 		continue;
 	    }
-	    $theme['params'][$key] = unserialize($value);
+	    $theme['params'][$key] = unserialize($value, array('allowed_classes' => false));
 
 	    if ($theme['params'][$key]) {
 		foreach ($theme['params'][$key] as $block) {

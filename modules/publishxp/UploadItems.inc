@@ -134,7 +134,7 @@ class UploadItemsController extends GalleryController {
 	    /* Allow ItemAddOptions to process added item(s) */
 	    $session =& $gallery->getSession();
 	    if ($session->exists('publishxp.extraOptionsForm')) {
-		$extraOptionsForm = unserialize($session->get('publishxp.extraOptionsForm'));
+		$extraOptionsForm = unserialize($session->get('publishxp.extraOptionsForm'), array('allowed_classes' => false));
 	    } else {
 		$extraOptionsForm = array();
 	    }

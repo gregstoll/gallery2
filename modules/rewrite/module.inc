@@ -123,7 +123,7 @@ class RewriteModule extends GalleryModule {
 	if ($ret) {
 	    return array($ret, null);
 	}
-	$activeRules = unserialize($activeRules);
+	$activeRules = unserialize($activeRules, array('allowed_classes' => false));
 
 	if (empty($activeRules)) {
 	    $activeRules = array('rewrite' => array(0 => array('pattern' => 'v/%path%')));
