@@ -37,6 +37,13 @@ class MapThemeAdminController extends GalleryController {
 	 * @see GalleryController::handleRequest
 	 */
 	public function handleRequest($form) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		include dirname(__FILE__) . '/includes/MapAdminControllerInit.inc';
 
 		// Save the theme settings
@@ -122,6 +129,13 @@ class MapThemeAdminView extends GalleryView {
 	 * @see GalleryView::loadTemplate
 	 */
 	public function loadTemplate(&$template = null, &$form = null) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		include dirname(__FILE__) . '/includes/MapAdminViewInit.inc';
 		$form['formName'] = 'MapThemeAdmin';
 		$template->head('modules/mapv3/includes/GoogleMap.css');

@@ -35,6 +35,13 @@ class MapGoogleOverviewAdminController extends GalleryController {
 	 * @see GalleryController::handleRequest
 	 */
 	public function handleRequest($form) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		include dirname(__FILE__) . '/includes/MapAdminControllerInit.inc';
 
 		$status = array();
@@ -112,6 +119,13 @@ class MapGoogleOverviewAdminView extends GalleryView {
 	 * @see GalleryView::loadTemplate
 	 */
 	public function loadTemplate(&$template = null, &$form = null) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		$base_path = 'modules/mapv3/';
 
 		include dirname(__FILE__) . '/includes/MapAdminViewInit.inc';

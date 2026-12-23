@@ -38,6 +38,13 @@ class MapGroupAdminController extends GalleryController {
 	 * @see GalleryController::handleRequest
 	 */
 	public function handleRequest($form) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		global $gallery;
 
 		include dirname(__FILE__) . '/includes/MapAdminControllerInit.inc';
@@ -115,26 +122,38 @@ class MapGroupAdminController extends GalleryController {
 		}
 
 		if (isset($form['action']['uploadpic'])) {
+			$Groupfile = '';
+
 			// checking for error
 			if ($form['name'][3] == '') {
 				$error[] = 'form[error][nofileselected]';
 			} elseif ($form['tmp_name'][3] == '') {
 				$error[] = 'form[error][notuploaded]';
-			} elseif (!move_uploaded_file(
-				$form['tmp_name'][3],
-				$basegallerydir . 'modules/mapv3/images/groups/' . basename($form['name'][3])
-			)
-			) {
-				$error[] = 'form[error][rightserror]';
 			} else {
-				$status['uploaded'] = 1;
+				list($uploadError, $savedName) = mapv3Helper::saveUploadedImage(
+					$form['tmp_name'][3],
+					$form['name'][3],
+					$basegallerydir . 'modules/mapv3/images/groups/',
+					array(
+						'png'  => IMAGETYPE_PNG,
+						'gif'  => IMAGETYPE_GIF,
+						'jpg'  => IMAGETYPE_JPEG,
+						'jpeg' => IMAGETYPE_JPEG,
+					)
+				);
+
+				if ($uploadError) {
+					$error[] = 'form[error][' . $uploadError . ']';
+				} else {
+					$Groupfile          = $savedName;
+					$status['uploaded'] = 1;
+				}
 			}
 
 			$GroupName = $_POST['GroupTitle'];
 			$GroupDesc = $_POST['GroupDesc'];
 			$GroupSumm = $_POST['GroupSumm'];
 			$GroupDate = strtotime($_POST['GroupDate']);
-			$Groupfile = $form['name'][3];
 
 			$oldgroups = GalleryCoreApi::getPluginParameter('module', 'mapv3', 'MapGroups');
 
@@ -606,6 +625,13 @@ class MapGroupAdminView extends GalleryView {
 	 * @see GalleryView::loadTemplate
 	 */
 	public function loadTemplate(&$template = null, &$form = null) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		$template->head('modules/mapv3/templates/AdminHeader.tpl');
 		$template->head('modules/mapv3/includes/GoogleMap.css');
 

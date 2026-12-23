@@ -37,6 +37,13 @@ class MapSiteAdminController extends GalleryController {
 	 * @see GalleryController::handleRequest
 	 */
 	public function handleRequest($form) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		include dirname(__FILE__) . '/includes/MapAdminControllerInit.inc';
 
 		$status = array();
@@ -310,6 +317,13 @@ class mapSiteAdminView extends GalleryView {
 	 * @see GalleryView::loadTemplate
 	 */
 	public function loadTemplate(&$template = null, &$form = null) {
+		// Must be checked here: a return statement in an included file does not leave this method
+		$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
+
+		if ($ret) {
+			return array($ret, null);
+		}
+
 		global $gallery;
 
 		list($ret, $module) = GalleryCoreApi::loadPlugin('module', 'mapv3');
