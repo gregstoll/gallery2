@@ -125,7 +125,9 @@ class ThumbnailHelper {
 	$data = array();
 	while ($result = $searchResults->nextResult()) {
 	    foreach (explode('|', $result[1]) as $mimeType) {
-		$data[$mimeType] = (int)$result[0];
+		if ($mimeType !== '') {
+		    $data[$mimeType] = (int)$result[0];
+		}
 	    }
 	}
 	return array(null, $data);
@@ -291,18 +293,20 @@ class ThumbnailHelper {
 	if ($ret) {
 	    return $ret;
 	}
-	$mimeTypes = $item->getItemMimeTypesList();
+	/* An image with no mime types has an empty list, which explodes to array('') */
+	$mimeTypes = array_values(array_filter($item->getItemMimeTypesList(), 'strlen'));
 	if ($isAdd) {
-	    $mimeTypes[] = $mimeType;
-	    $item->setItemMimeTypesList($mimeTypes);
-	} else {
-	    $newList = array();
-	    foreach ($mimeTypes as $mime) {
-		if ($mime != $mimeType) {
-		    $newList[] = $mime;
-		}
+	    if (!in_array($mimeType, $mimeTypes)) {
+		$mimeTypes[] = $mimeType;
 	    }
-	    $item->setItemMimeTypesList($newList);
+	} else {
+	    $mimeTypes = array_values(array_diff($mimeTypes, array($mimeType)));
+	}
+	if (empty($mimeTypes)) {
+	    /* Store NULL, not '', so fetchMimeTypeMap and the admin list skip this image */
+	    $item->setItemMimeTypes(null);
+	} else {
+	    $item->setItemMimeTypesList($mimeTypes);
 	}
 	$ret = $item->save();
 	if ($ret) {

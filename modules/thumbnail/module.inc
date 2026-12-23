@@ -35,7 +35,7 @@ class ThumbnailModule extends GalleryModule {
 	$this->setId('thumbnail');
 	$this->setName($gallery->i18n('Thumbnail Manager'));
 	$this->setDescription($gallery->i18n('Set default thumbnails for non-image items'));
-	$this->setVersion('1.0.14'); /* Update ThumbnailModuleExtras::upgrade also! */
+	$this->setVersion('1.0.15'); /* Update ThumbnailModuleExtras::upgrade also! */
 	$this->_templateVersion = 1;
 	$this->setGroup('display', $gallery->i18n('Display'));
 	$this->setCallbacks('getSiteAdminViews');
@@ -83,7 +83,8 @@ class ThumbnailModule extends GalleryModule {
 
 	$ret = GalleryCoreApi::registerFactoryImplementation(
 	    'GalleryEventListener', 'ThumbnailModule', 'ThumbnailModule', 
-	    'modules/thumbnail/module.inc', 'thumbnail', array('GalleryEntity::delete'));
+	    'modules/thumbnail/module.inc', 'thumbnail',
+	    array('GalleryEntity::delete', 'Gallery::ActivatePlugin', 'Gallery::DeactivatePlugin'));
 	if ($ret) {
 	    return $ret;
 	}
@@ -156,9 +157,27 @@ class ThumbnailModule extends GalleryModule {
      * Event handler for GalleryEntity::delete event.
      * Remove custom ThumbnailImage if the thumbnail itself is deleted.
      *
+     * Event handler for Gallery::ActivatePlugin and Gallery::DeactivatePlugin events.
+     * Another module coming or going can change which mime types have a real toolkit, so
+     * bring the built-in default images up to date.
+     *
      * @see GalleryEventListener::handleEvent
      */
     function handleEvent($event) {
+	$eventName = $event->getEventName();
+	if ($eventName == 'Gallery::ActivatePlugin' || $eventName == 'Gallery::DeactivatePlugin') {
+	    $data = $event->getData();
+	    /* Only modules provide toolkits; our own activation already syncs */
+	    if ($data['pluginType'] == 'module' && $data['pluginId'] != $this->getId()) {
+		GalleryCoreApi::requireOnce('modules/thumbnail/ThumbnailModuleExtras.inc');
+		$ret = ThumbnailModuleExtras::syncDefaults();
+		if ($ret) {
+		    return array($ret, null);
+		}
+	    }
+	    return array(null, null);
+	}
+
 	$entity = $event->getEntity();
 	if (GalleryUtilities::isA($entity, 'GalleryDerivativeImage') &&
 		$entity->getDerivativeType() == DERIVATIVE_TYPE_IMAGE_THUMBNAIL &&
