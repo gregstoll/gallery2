@@ -240,6 +240,26 @@ class FastDownloadTest extends GalleryTestCase {
 		$this->assertFalse($ret, 'status');
 	}
 
+	public function testContentDispositionType() {
+		foreach (array(
+			'image/jpeg'                    => 'inline',
+			'image/x-portable-pixmap'       => 'inline',
+			'video/mp4'                     => 'inline',
+			'audio/mpeg'                    => 'inline',
+			'image/svg+xml'                 => 'attachment',
+			'IMAGE/SVG+XML'                 => 'attachment',
+			'text/html'                     => 'attachment',
+			'text/xml'                      => 'attachment',
+			'application/xhtml+xml'         => 'attachment',
+			'application/x-shockwave-flash' => 'attachment',
+			'application/unknown'           => 'attachment',
+			"image/jpeg\n"                  => 'attachment',
+			''                              => 'attachment',
+		) as $mimeType => $expected) {
+			$this->assertEquals($expected, Gallery::getContentDispositionType($mimeType), $mimeType);
+		}
+	}
+
 	// Fake event that removes permissions that do not affect the guest user
 	public function testRemoveIrrelevantPermission() {
 		global $gallery;

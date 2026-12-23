@@ -875,7 +875,9 @@ class Gallery {
 		isset($_SERVER['HTTP_RANGE']) ? $_SERVER['HTTP_RANGE'] : null,
 		isset($_SERVER['HTTP_IF_RANGE']) ? $_SERVER['HTTP_IF_RANGE'] : null,
 		$lastModified, $contentLength);
-	    header('Content-Disposition: inline; filename="' . $filename . '"');
+	    header('Content-Disposition: ' . Gallery::getContentDispositionType($mimeType)
+		   . '; filename="' . $filename . '"');
+	    header('X-Content-Type-Options: nosniff');
 	    header('Last-Modified: ' . $lastModified);
 	    header('Content-type: ' . $mimeType);
 	    header('Accept-Ranges: bytes');
@@ -913,6 +915,23 @@ class Gallery {
 	}
 
 	return false;
+    }
+
+    /**
+     * Uploaded files are served from the same origin as Gallery itself, so any type that can contain
+     * scripts (html, svg, xml, ...) or that we don't know must be downloaded instead of displayed.
+     * This doesn't affect images that are embedded in a page.
+     *
+     * Always send 'X-Content-Type-Options: nosniff' too, else browsers may guess another type.
+     *
+     * Note: this must not depend on GalleryUtilities, since fastDownload uses it.
+     *
+     * @param string $mimeType the mime type of the file
+     * @return string 'inline' or 'attachment', for use in a Content-Disposition header
+     */
+    static function getContentDispositionType($mimeType) {
+	return preg_match('#^(image|audio|video)/[a-z0-9.+-]+$#iD', (string)$mimeType)
+	    && !preg_match('/svg|xml/i', $mimeType) ? 'inline' : 'attachment';
     }
 
     /**

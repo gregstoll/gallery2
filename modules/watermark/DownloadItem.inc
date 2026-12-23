@@ -177,7 +177,9 @@ class DownloadItemView extends GalleryView {
 	}
 
 	header('Content-type: ' . $data['mimeType']);
-	header('Content-Disposition: inline; filename="' . $data['pseudoFileName'] . '"');
+	header('Content-Disposition: ' . Gallery::getContentDispositionType($data['mimeType'])
+	       . '; filename="' . $data['pseudoFileName'] . '"');
+	header('X-Content-Type-Options: nosniff');
 	$stats = $platform->stat($data['derivativePath']);
 	if ($stats[7] > 0) {
 	    header('Content-length: ' . $stats[7]);

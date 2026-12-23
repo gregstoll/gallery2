@@ -173,6 +173,36 @@ class DownloadItemTest extends GalleryTestCase {
 		$this->assertFalse($ret, 'expected success');
 	}
 
+	public function testSecurityHeaders() {
+		global $gallery;
+
+		foreach (array(
+			'image/jpeg'          => 'inline',
+			'image/svg+xml'       => 'attachment',
+			'application/unknown' => 'attachment',
+		) as $mimeType => $disposition) {
+			$gallery->_phpVm = new DownloadItemTestPhpVm();
+
+			ob_start();
+			$this->_view->_sendFile(
+				array(
+					'derivativePath' => __FILE__,
+					'mimeType'       => $mimeType,
+					'pseudoFileName' => 'test',
+				)
+			);
+			ob_end_clean();
+
+			$headers = $gallery->_phpVm->headers;
+
+			$this->assertTrue(in_array('X-Content-Type-Options: nosniff', $headers), "nosniff $mimeType");
+			$this->assertTrue(
+				in_array('Content-Disposition: ' . $disposition . '; filename="test"', $headers),
+				"disposition $mimeType"
+			);
+		}
+	}
+
 	public function testPreferredPermission() {
 		// Preferred needs core.viewSource
 		list($ret, $derivative) = $this->_createDerivative(
@@ -452,7 +482,11 @@ class DownloadItemTest extends GalleryTestCase {
  * Test PhpVm to ignore header() calls
  */
 class DownloadItemTestPhpVm extends GalleryPhpVm {
-	public function header($string, $replace = null) {}
+	public $headers = array();
+
+	public function header($string, $replace = null) {
+		$this->headers[] = $string;
+	}
 }
 
 class DownloadItemTestChildEntity extends GalleryChildEntity {

@@ -141,7 +141,9 @@ class DownloadItemView extends GalleryView {
 	$requestMethod = strtolower(GalleryUtilities::getServerVar('REQUEST_METHOD'));
 
 	$phpVm->header('Content-type: ' . $data['mimeType']);
-	$phpVm->header('Content-Disposition: inline; filename="' . $data['pseudoFileName'] . '"');
+	$phpVm->header('Content-Disposition: ' . Gallery::getContentDispositionType($data['mimeType'])
+		       . '; filename="' . $data['pseudoFileName'] . '"');
+	$phpVm->header('X-Content-Type-Options: nosniff');
 	$stats = $platform->stat($data['derivativePath']);
 	$phpVm->header('Last-Modified: ' . GalleryUtilities::getHttpDate($stats[9]));
 	$phpVm->header('Expires: ' . GalleryUtilities::getHttpDate(2147483647));
