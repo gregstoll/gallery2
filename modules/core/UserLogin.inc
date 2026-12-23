@@ -136,6 +136,7 @@ class UserLoginController extends GalleryController {
 
 	    if (empty($error)) {
 		if ($isCorrect) {
+		    $user = $user->rehashPasswordIfNeeded($form['password']);
 		    $gallery->setActiveUser($user);
 
 		    $event = GalleryCoreApi::newEvent('Gallery::Login');

@@ -1920,7 +1920,7 @@ class UserAndGroupTest extends GalleryTestCase {
 
 		GalleryUtilities::sanitizeInputValues($entityPassword, false);
 
-		$user->changePassword($entityPassword);
+		$user->setHashedPassword(GalleryUtilities::md5Salt($entityPassword));
 		$this->assertTrue($user->isCorrectPassword($entityPassword), 'check password entitized');
 		$this->assertTrue($user->isCorrectPassword($password), 'check password original');
 	}

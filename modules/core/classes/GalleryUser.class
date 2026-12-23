@@ -214,6 +214,52 @@ class GalleryUser extends GalleryEntity {
     }
 
     /**
+     * Upgrade the stored password hash if it uses an outdated algorithm (e.g. salted md5) or cost.
+     * We need the plaintext password for this, so call it after a successful login.
+     *
+     * This is best effort: a failure is logged, but must not prevent the user from logging in.
+     *
+     * @param string $password the plaintext password, not entitized, for which isCorrectPassword()
+     *               has just returned true
+     * @return GalleryUser the user to use from now on (a fresh copy if the hash was upgraded)
+     */
+    function rehashPasswordIfNeeded($password) {
+	global $gallery;
+
+	$oldHash = (string)$this->getHashedPassword();
+	if (!password_needs_rehash($oldHash, PASSWORD_DEFAULT)) {
+	    return $this;
+	}
+
+	list ($ret, $lockId) = GalleryCoreApi::acquireWriteLock($this->getId());
+	if ($ret) {
+	    $gallery->debug('Unable to upgrade password hash: ' . $ret->getAsText());
+	    return $this;
+	}
+
+	$result = $this;
+	list ($ret, $user) = $this->refresh();
+	/* Don't undo a password change that happened since we verified the password */
+	if (!$ret && hash_equals($oldHash, (string)$user->getHashedPassword())) {
+	    $user->changePassword($password);
+	    $ret = $user->save();
+	    if (!$ret) {
+		$result = $user;
+	    }
+	}
+	if ($ret) {
+	    $gallery->debug('Unable to upgrade password hash: ' . $ret->getAsText());
+	}
+
+	$ret = GalleryCoreApi::releaseLocks($lockId);
+	if ($ret) {
+	    $gallery->debug('Unable to release lock: ' . $ret->getAsText());
+	}
+
+	return $result;
+    }
+
+    /**
      * Save the changes to this GalleryUser.
      * Do some bookkeeping, like adding the user to the all user and everybody groups.
      *

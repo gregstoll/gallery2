@@ -60,7 +60,9 @@ class PublishXpLoginController extends GalleryController {
 		if ($ret && !($ret->getErrorCode() & ERROR_MISSING_OBJECT)) {
 		    return array($ret, null);
 		}
-		if (isset($user) && $user->isCorrectPassword($form['password'])) {
+		$password = $form['password'];
+		GalleryUtilities::unsanitizeInputValues($password, false);
+		if (isset($user) && $user->isCorrectPassword($password)) {
 		    $gallery->setActiveUser($user);
 
 		    $event = GalleryCoreApi::newEvent('Gallery::Login');
