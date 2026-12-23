@@ -295,6 +295,27 @@ class GalleryPhpVm {
     }
 
     /**
+     * Get all IP addresses of a host.
+     *
+     * @param string $hostname
+     * @return array of string IPv4 addresses, or IPv6 addresses if there are no IPv4 addresses
+     */
+    function getHostAddresses($hostname) {
+	$addresses = gethostbynamel($hostname);
+	if (empty($addresses)) {
+	    $addresses = array();
+	    $records = function_exists('dns_get_record')
+		? @dns_get_record($hostname, DNS_AAAA) : false;
+	    foreach ($records ? $records : array() as $record) {
+		if (!empty($record['ipv6'])) {
+		    $addresses[] = $record['ipv6'];
+		}
+	    }
+	}
+	return $addresses;
+    }
+
+    /**
      * Checks whether the given constant exists and is defined.
      *
      * @param string $name the name of the constant

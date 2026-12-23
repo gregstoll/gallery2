@@ -130,8 +130,7 @@ class GalleryRemoteController extends GalleryController {
 		    $response->setProperty('status', $grStatusCodes['UPLOAD_PHOTO_FAIL']);
 		    $response->setProperty('status_text',
 			sprintf("Upload failed: '%s'.", $ret->getErrorMessage()));
-		    $response->setProperty('status_debug', print_r($ret, false));
-		    print_r($ret);
+		    $gallery->debug('Gallery Remote upload failed: ' . $ret->getAsText());
 		}
 		break;
 

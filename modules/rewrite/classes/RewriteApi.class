@@ -157,7 +157,7 @@ class RewriteApi {
 	if ($ret) {
 	    return array($ret, null);
 	}
-	$activeRules = unserialize($activeRules);
+	$activeRules = unserialize($activeRules, array('allowed_classes' => false));
 
 	if (isset($activeRules[$moduleId])) {
 	    return array(null, array_keys($activeRules[$moduleId]));
@@ -196,7 +196,7 @@ class RewriteApi {
 	if ($ret) {
 	    return array($ret, null);
 	}
-	$activeRules = unserialize($activeRules);
+	$activeRules = unserialize($activeRules, array('allowed_classes' => false));
 
 	GalleryCoreApi::requireOnce('modules/rewrite/classes/RewriteHelper.class');
 	list ($ret, $history) = RewriteHelper::getHistoryForModule($moduleId);

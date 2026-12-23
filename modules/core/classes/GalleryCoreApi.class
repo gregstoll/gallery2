@@ -2655,9 +2655,11 @@ class GalleryCoreApi {
      * @return array(boolean success, http response, headers, url)
      *  the url is the final url retrieved after redirects
      */
-    static function fetchWebFile($url, $outputFile, $extraHeaders=array(), $postDataArray=array()) {
+    static function fetchWebFile($url, $outputFile, $extraHeaders=array(), $postDataArray=array(),
+	    $publicOnly=false) {
 	GalleryCoreApi::requireOnce('modules/core/classes/helpers/WebHelper_simple.class');
-	return WebHelper_simple::fetchWebFile($url, $outputFile, $extraHeaders, $postDataArray);
+	return WebHelper_simple::fetchWebFile(
+	    $url, $outputFile, $extraHeaders, $postDataArray, 0, $publicOnly);
     }
 
     /**
@@ -2669,9 +2671,9 @@ class GalleryCoreApi {
      * @return array(boolean success, string body, http response, headers, url)
      *	the url is the final url retrieved after redirects
      */
-    static function fetchWebPage($url, $extraHeaders=array()) {
+    static function fetchWebPage($url, $extraHeaders=array(), $publicOnly=false) {
 	GalleryCoreApi::requireOnce('modules/core/classes/helpers/WebHelper_simple.class');
-	return WebHelper_simple::fetchWebPage($url, $extraHeaders);
+	return WebHelper_simple::fetchWebPage($url, $extraHeaders, 0, $publicOnly);
     }
 
     /**

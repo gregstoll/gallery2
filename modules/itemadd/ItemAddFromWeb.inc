@@ -93,7 +93,7 @@ class ItemAddFromWeb extends ItemAddPlugin {
 		    $extraHeaders = array('Referer' => str_replace('&amp;', '&', $url));
 		}
 		list ($successfullyCopied, $response, $headers) =
-		    GalleryCoreApi::fetchWebFile($url, $tmpFile, $extraHeaders);
+		    GalleryCoreApi::fetchWebFile($url, $tmpFile, $extraHeaders, array(), true);
 		if ($successfullyCopied) {
 		    /* Add it */
 		    list ($ret, $mimeType, $fileName) = $this->_getMimeType($url, $headers, true);
@@ -177,7 +177,7 @@ class ItemAddFromWeb extends ItemAddPlugin {
 	    }
 	    if (empty($form['error'])) {
 		list ($successful, $buffer, $response, $headers, $actualUrl) =
-		    GalleryCoreApi::fetchWebPage($form['webPage']);
+		    GalleryCoreApi::fetchWebPage($form['webPage'], array(), true);
 		if (empty($buffer) || !$successful) {
 		    $form['error']['webPage']['unavailable'] = 1;
 		}

@@ -290,7 +290,7 @@ class GallerySetupUtilities {
      * @param string $name the file's name
      * @param string $contents the file's contents
      */
-    function generateTextFileForDownload($name, $contents) {
+    static function generateTextFileForDownload($name, $contents) {
 	header('Content-Type: text/plain');
 	header('Content-Length: ' . strlen($contents));
 	header("Content-Description: Download $name to your computer.");
@@ -315,6 +315,9 @@ class GallerySetupUtilities {
 	    session_destroy();
 	}
 	session_name(G2_SETUP_SESSION_NAME);
+	session_set_cookie_params(array('secure' => GalleryUtilities::getServerVar('HTTPS') == 'on',
+					'httponly' => true,
+					'samesite' => 'Lax'));
 
 	$sessionName = session_name();
 	$sessionId = GalleryUtilities::getRequestVariablesNoPrefix($sessionName);
@@ -392,7 +395,7 @@ class GallerySetupUtilities {
      *
      * @return GalleryStatus a status code
      */
-    function notifySiteAdministrator() {
+    static function notifySiteAdministrator() {
 	global $gallery;
 
 	/*

@@ -239,7 +239,7 @@ class RewriteModuleExtras {
 	    if ($ret) {
 		return $ret;
 	    }
-	    $activeRules = unserialize($activeRules);
+	    $activeRules = unserialize($activeRules, array('allowed_classes' => false));
 
 	    list ($ret, $modules) = GalleryCoreApi::fetchPluginStatus('module');
 	    if ($ret) {
@@ -305,7 +305,7 @@ class RewriteModuleExtras {
 		if (strncmp($key, 'history.', 8) !== 0) {
 		    continue;
 		}
-		$history = unserialize($value);
+		$history = unserialize($value, array('allowed_classes' => false));
 		$moduleId = substr($key, 8);
 
 		$moduleAvailable = true;
@@ -394,7 +394,7 @@ class RewriteModuleExtras {
 	if ($ret) {
 	    return $ret;
 	}
-	$activeRules = unserialize($activeRules);
+	$activeRules = unserialize($activeRules, array('allowed_classes' => false));
 
 	/* Don't update the rules if not necissary */
 	if (isset($activeRules[$pluginId])) {
@@ -457,7 +457,7 @@ class RewriteModuleExtras {
 	    if ($ret) {
 		return $ret;
 	    }
-	    $activeRules = unserialize($activeRules);
+	    $activeRules = unserialize($activeRules, array('allowed_classes' => false));
 	    $originalSize = count($activeRules);
 
 	    $seen = array();

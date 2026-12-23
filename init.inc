@@ -89,10 +89,10 @@ function GalleryInitFirstPass($params=array()) {
 	$gallery->setConfig('data.gallery.base', $dataBase);
     }
 
-    /* Init for downloadable plugins. Allow config.php to override. */
+    /* Downloadable plugins are only available if config.php specifies a repository. */
     $repositoryUrl = @$gallery->getConfig('repository.url');
     if (empty($repositoryUrl)) {
-	$gallery->setConfig('repository.url', 'http://gallery.menalto.com/repository/');
+	$gallery->setConfig('repository.url', '');
     }
     $gallery->setConfig('repository.cache', $dataBase . 'cache' . $slash . 'repository' . $slash);
 

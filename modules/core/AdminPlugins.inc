@@ -150,7 +150,8 @@ class AdminPluginsView extends GalleryView {
 	    return array($ret, null);
 	}
 
-	$AdminPlugins['showGetMorePluginsTip'] = 1;
+	$AdminPlugins['isDownloadEnabled'] = GalleryRepository::isDownloadEnabled();
+	$AdminPlugins['showGetMorePluginsTip'] = $AdminPlugins['isDownloadEnabled'] ? 1 : 0;
 	foreach ($repositories as $source => $repository) {
 	    if ($repository->localIndexExists()) {
 		$AdminPlugins['showGetMorePluginsTip'] = 0;

@@ -183,8 +183,8 @@ $gallery->setConfig('galleryBaseUrl', '');
 /*
  * This setting can be used to override Gallery's auto-detection of the domain-name,
  * protocol (http/https), URL path, and of the file & query string.
- * Most users can leave this empty. If the server is misconfigured or for very special
- * setups, this setting can be quite handy.
+ * It is recommended to set at least the domain-name. Otherwise it is taken from the browser's
+ * request, which can be forged, and it is used for the links in emails.
  * Examples (the positions of the slashes ('/') are important):
  *   override the path: $gallery->setConfig('baseUri', '/another/path/');
  *   override the host + path: $gallery->setConfig('baseUri', 'example.com/gallery2/');
@@ -192,4 +192,23 @@ $gallery->setConfig('galleryBaseUrl', '');
  *           $gallery->setConfig('baseUri', 'https://example.com:8080/gallery2/index.php');
  */
 $gallery->setConfig('baseUri', '');
+
+/*
+ * If baseUri doesn't specify the domain-name and Gallery is behind a reverse proxy, set this to
+ * true to use the X-Forwarded-Host header. Only do this if the proxy always sets that header.
+ */
+$gallery->setConfig('trustForwardedHost', false);
+
+/*
+ * "Add from Web" and the WebCam module can't access private or local network addresses, eg.
+ * 192.168.0.10. Set this to true to allow it, for example for a webcam in the local network.
+ */
+$gallery->setConfig('allowPrivateUrls', false);
+
+/*
+ * URL of a repository for downloading plugins, including the trailing slash. Plugins contain
+ * code that runs on your server, so only use a repository that you trust, and only via https.
+ * Leave this empty to disable plugin downloads.
+ */
+$gallery->setConfig('repository.url', '');
 ?>

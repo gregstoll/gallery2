@@ -55,7 +55,7 @@ class KeyAlbumCallbacks {
 	    }
 
 	    $block =& $smarty->_tpl_vars['block'];
-	    $block['keyalbum']['keywords'] = !empty($keywords) ? unserialize($keywords) : array();
+	    $block['keyalbum']['keywords'] = !empty($keywords) ? unserialize($keywords, array('allowed_classes' => false)) : array();
 
 	    return null;
 

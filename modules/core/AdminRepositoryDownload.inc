@@ -44,6 +44,12 @@ class AdminRepositoryDownloadController extends AdminRepositoryDownloadAndInstal
 	    return array($ret, null);
 	}
 
+	if (!GalleryRepository::isDownloadEnabled()) {
+	    return array(GalleryCoreApi::error(ERROR_CONFIGURATION_REQUIRED, __FILE__, __LINE__,
+					       'No plugin repository configured'),
+			 null);
+	}
+
 	$status = $error = array();
 
 	if (!isset($form['pluginType']) || !isset($form['pluginId'])) {
@@ -151,6 +157,12 @@ class AdminRepositoryDownloadView extends GalleryView {
 	$ret = GalleryCoreApi::assertUserIsSiteAdministrator();
 	if ($ret) {
 	    return array($ret, null);
+	}
+
+	if (!GalleryRepository::isDownloadEnabled()) {
+	    return array(GalleryCoreApi::error(ERROR_CONFIGURATION_REQUIRED, __FILE__, __LINE__,
+					       'No plugin repository configured'),
+			 null);
 	}
 
 	if ($form['formName'] != 'AdminRepositoryDownload') {

@@ -82,7 +82,9 @@ class Gallery1DataParser {
 	    $tmp = str_replace('O:4:"user"', 'O:12:"gallery_user"', $tmp);
 	}
 
-	$object = unserialize($tmp);
+	/* These are the stub classes defined at the end of this file */
+	$object = unserialize($tmp, array('allowed_classes' => array(
+	    'AlbumDB', 'Album', 'Gallery_UserDB', 'Gallery_User', 'AlbumItem', 'Image', 'Comment')));
 	return array(null, $object);
     }
 

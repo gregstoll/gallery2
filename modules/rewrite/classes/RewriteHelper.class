@@ -97,7 +97,7 @@ class RewriteHelper {
 	if ($ret) {
 	    return array($ret, null, null, null, null);
 	}
-	$accessList = unserialize($accessList);
+	$accessList = unserialize($accessList, array('allowed_classes' => false));
 	$ourHostNames[$urlGenerator->getHostName()] = true;
 	$ourHostNames[$urlGenerator->getHostName(true)] = true;
 	$accessList = array_merge($accessList, array_keys($ourHostNames));
@@ -420,7 +420,7 @@ class RewriteHelper {
 	if ($ret) {
 	    return array($ret, null);
 	}
-	$history = empty($history) ? array() : unserialize($history);
+	$history = empty($history) ? array() : unserialize($history, array('allowed_classes' => false));
 
 	return array(null, $history);
     }

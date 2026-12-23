@@ -105,7 +105,7 @@ class RepositoryIndex extends RepositoryObject {
 					}
 
 					// Unserialize it.
-					if (false === ($descriptor = unserialize($descriptorContents))) {
+					if (false === ($descriptor = unserialize($descriptorContents, array('allowed_classes' => false)))) {
 						return array(
 							GalleryCoreApi::error(
 								ERROR_BAD_PARAMETER,
@@ -243,7 +243,7 @@ class RepositoryIndex extends RepositoryObject {
 				);
 			}
 
-			if (false === ($this->_index = unserialize($index))) {
+			if (false === ($this->_index = unserialize($index, array('allowed_classes' => false)))) {
 				return array(
 					GalleryCoreApi::error(
 						ERROR_BAD_PARAMETER,

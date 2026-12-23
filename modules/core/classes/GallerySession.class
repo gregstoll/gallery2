@@ -899,10 +899,10 @@ class GallerySession {
 		if ($pSession[3] > $inactiveCutoff && $pSession[2] > $lifetimeCutoff) {
 		    /* A session exists and it's valid */
 		    $this->_userId = (int)$pSession[0];
-		    $this->_remoteIdentifier = unserialize($pSession[1]);
+		    $this->_remoteIdentifier = unserialize($pSession[1], array('allowed_classes' => false));
 		    $this->_creationTime = (int)$pSession[2];
 		    $this->_modificationTime = (int)$pSession[3];
-		    $this->_sessionData = unserialize($pSession[4]);
+		    $this->_sessionData = unserialize($pSession[4], array('allowed_classes' => false));
 		    $this->_loadedSessionData = $this->_getSerializedSession();
 
 		    $this->_isPersistent = true;

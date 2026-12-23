@@ -36,7 +36,7 @@ class WebHelper_simple {
      *
      */
     static function fetchWebFile($url, $outputFile, $extraHeaders=array(), $postDataArray=array(),
-	    $depth=0) {
+	    $depth=0, $publicOnly=false) {
 	global $gallery;
 
 	/* Convert illegal characters */
@@ -50,8 +50,13 @@ class WebHelper_simple {
 
 	$urlComponents = WebHelper_simple::_parseUrlForFsockopen($url);
 	$platform =& $gallery->getPlatform();
-	$fd = @$platform->fsockopen(
-		$urlComponents['fsockhost'], $urlComponents['port'], $errno, $errstr, 5);
+	$target = $publicOnly
+	    ? WebHelper_simple::_getPublicTarget($urlComponents) : $urlComponents['fsockhost'];
+	if (empty($target)) {
+	    $gallery->debug("Not a public address: $url");
+	    return array(false, null, null, null);
+	}
+	$fd = @$platform->fsockopen($target, $urlComponents['port'], $errno, $errstr, 5);
 	if (empty($fd)) {
 	    $gallery->debug("Error $errno: '$errstr' retrieving $url");
 	    return array(false, null, null, null);
@@ -119,7 +124,7 @@ class WebHelper_simple {
 
 	    /* Returning output directly from fetchWebFile() confuses the CodeAudit */
 	    $result = WebHelper_simple::fetchWebFile($redirectUrl, $outputFile, $extraHeaders,
-		$postDataArray, $depth+1);
+		$postDataArray, $depth+1, $publicOnly);
 	    return array($result[0], $result[1], $result[2], $result[3]);
 	}
 
@@ -153,7 +158,7 @@ class WebHelper_simple {
     /**
      * @see GalleryCoreApi::fetchWebPage
      */
-    static function fetchWebPage($url, $extraHeaders=array(), $depth=0) {
+    static function fetchWebPage($url, $extraHeaders=array(), $depth=0, $publicOnly=false) {
 	global $gallery;
 
 	/* Don't redirect too far */
@@ -170,14 +175,15 @@ class WebHelper_simple {
 
 	/* Read the web page into a buffer */
 	list ($responseStatus, $responseHeaders, $responseBody) =
-	    WebHelper_simple::requestWebPage($url, 'GET', $extraHeaders);
+	    WebHelper_simple::requestWebPage($url, 'GET', $extraHeaders, '', $publicOnly);
 
 	if (isset($responseHeaders['Location'])) {
 	    $redirectUrl =
 		WebHelper_simple::_parseLocation($responseHeaders['Location'], parse_url($url));
 
 	    /* Returning output directly from fetchWebPage confuses the CodeAudit */
-	    $result = WebHelper_simple::fetchWebPage($redirectUrl, $extraHeaders, $depth + 1);
+	    $result = WebHelper_simple::fetchWebPage(
+		$redirectUrl, $extraHeaders, $depth + 1, $publicOnly);
 	    return array($result[0], $result[1], $result[2], $result[3], $result[4]);
 	}
 
@@ -226,7 +232,8 @@ class WebHelper_simple {
     /**
      * @see GalleryCoreApi::requestWebPage
      */
-    static function requestWebPage($url, $requestMethod='GET', $requestHeaders=array(), $requestBody='') {
+    static function requestWebPage($url, $requestMethod='GET', $requestHeaders=array(), $requestBody='',
+	    $publicOnly=false) {
 	global $gallery;
 	$platform =& $gallery->getPlatform();
 
@@ -234,8 +241,13 @@ class WebHelper_simple {
 	$url = str_replace(' ', '%20', $url);
 
 	$urlComponents = WebHelper_simple::_parseUrlForFsockopen($url);
-	$handle = @$platform->fsockopen(
-	    $urlComponents['fsockhost'], $urlComponents['port'], $errno, $errstr, 5);
+	$target = $publicOnly
+	    ? WebHelper_simple::_getPublicTarget($urlComponents) : $urlComponents['fsockhost'];
+	if (empty($target)) {
+	    $gallery->debug("Not a public address: $url");
+	    return array(null, null, null);
+	}
+	$handle = @$platform->fsockopen($target, $urlComponents['port'], $errno, $errstr, 5);
 	if (empty($handle)) {
 	    $gallery->debug("Error $errno: '$errstr' requesting $url");
 	    return array(null, null, null);
@@ -299,6 +311,86 @@ class WebHelper_simple {
 	$platform->fclose($handle);
 
 	return array($responseStatus, $responseHeaders, $responseBody);
+    }
+
+    /**
+     * Get the fsockopen target for an url that must not point to a private or local network.
+     *
+     * @param array $urlComponents result of _parseUrlForFsockopen
+     * @return string fsockopen target or null if the url isn't allowed
+     * @access private
+     */
+    static function _getPublicTarget($urlComponents) {
+	global $gallery;
+
+	if (@$gallery->getConfig('allowPrivateUrls')) {
+	    return $urlComponents['fsockhost'];
+	}
+
+	$host = trim($urlComponents['host'] ?? '', '[]');
+	if ($host === '') {
+	    return null;
+	}
+
+	if (filter_var($host, FILTER_VALIDATE_IP)) {
+	    $addresses = array($host);
+	} else {
+	    $phpVm = $gallery->getPhpVm();
+	    $addresses = $phpVm->getHostAddresses($host);
+	}
+	if (empty($addresses)) {
+	    return null;
+	}
+	foreach ($addresses as $address) {
+	    if (!WebHelper_simple::isPublicAddress($address)) {
+		return null;
+	    }
+	}
+
+	if ($urlComponents['fsockhost'] != $urlComponents['host']) {
+	    /* The name is needed for https, where it's also verified against the certificate */
+	    return $urlComponents['fsockhost'];
+	}
+
+	/* Connect to the address we've checked, since another lookup could return a new address */
+	return strpos($addresses[0], ':') === false ? $addresses[0] : '[' . $addresses[0] . ']';
+    }
+
+    /**
+     * Is this a public internet address, ie. not a private, local or otherwise reserved one?
+     *
+     * @param string $address IPv4 or IPv6 address
+     * @return boolean
+     */
+    static function isPublicAddress($address) {
+	$binary = @inet_pton($address);
+	if ($binary === false) {
+	    return false;
+	}
+
+	if (strlen($binary) == 4) {
+	    $isPublic = true;
+	    $reserved = array('0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8',
+			      '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24', '192.0.2.0/24',
+			      '192.88.99.0/24', '192.168.0.0/16', '198.18.0.0/15',
+			      '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/3');
+	} else {
+	    /* Only 2000::/3 is assigned, minus the ranges that can embed an IPv4 address */
+	    $isPublic = (ord($binary[0]) & 0xE0) == 0x20;
+	    $reserved = array('2001::/23', '2001:db8::/32', '2002::/16', '3fff::/20');
+	}
+
+	foreach ($reserved as $range) {
+	    list ($network, $bits) = explode('/', $range);
+	    $network = inet_pton($network);
+	    $bytes = $bits >> 3;
+	    $mask = 0xFF << (8 - $bits % 8) & 0xFF;
+	    if (!strncmp($binary, $network, $bytes)
+		    && ($mask == 0 || !((ord($binary[$bytes]) ^ ord($network[$bytes])) & $mask))) {
+		return false;
+	    }
+	}
+	return $isPublic;
     }
 
     /**

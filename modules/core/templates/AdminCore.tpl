@@ -39,6 +39,12 @@
 </h2></div>
 {/if}
 
+{if !$AdminCore.isHostConfigured}
+<div class="gbBlock"><h2 class="giWarning">
+  {g->text text="Gallery doesn't know the address of your site, so links in emails use the host name sent by the browser, which can be forged.  Please set baseUri in config.php to the full address, for example https://example.com/gallery2/main.php"}
+</h2></div>
+{/if}
+
 <div class="gbBlock">
   <h3> {g->text text="Date Formats"} </h3>
 

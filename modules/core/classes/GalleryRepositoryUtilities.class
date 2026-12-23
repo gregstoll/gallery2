@@ -366,6 +366,10 @@ class GalleryRepositoryUtilities {
     function downloadFile($url, $ignoreCompression=false) {
 	global $gallery;
 
+	if (!$gallery->getConfig('repository.url')) {
+	    return array(false, null);
+	}
+
 	$phpVm = $gallery->getPhpVm();
 	$needsInflation = false;
 	if (!$ignoreCompression && $phpVm->function_exists('gzinflate')) {
@@ -649,7 +653,7 @@ class GalleryRepositoryUtilities {
 	    }
 
 	    if ($isDescriptor) {
-		$packages[$pluginType][$pluginId]['descriptor'] = unserialize($contents);
+		$packages[$pluginType][$pluginId]['descriptor'] = unserialize($contents, array('allowed_classes' => false));
 	    } else {
 		$packages[$pluginType][$pluginId]['files'][] = array($packageName, $file);
 	    }
@@ -702,6 +706,11 @@ class GalleryRepositoryUtilities {
 	global $gallery;
 	$platform =& $gallery->getPlatform();
 	$phpVm = $gallery->getPhpVm();
+
+	if (!$gallery->getConfig('repository.url')) {
+	    return array(GalleryCoreApi::error(ERROR_CONFIGURATION_REQUIRED, __FILE__, __LINE__,
+		'No plugin repository configured'), null);
+	}
 
 	/* Create a temporary file for the multipart download file */
 	$tmpDir = $gallery->getConfig('data.gallery.tmp');

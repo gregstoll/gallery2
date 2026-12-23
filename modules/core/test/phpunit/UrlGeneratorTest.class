@@ -1070,7 +1070,30 @@ class UrlGeneratorTest extends GalleryTestCase {
 			return $ret;
 		}
 
+		$this->assertEquals('http_host', $this->_urlGenerator->getHostName());
+		$this->assertFalse($this->_urlGenerator->isHostConfigured());
+	}
+
+	public function testGetHostNameTrustForwardedHost() {
+		global $gallery;
+
+		$gallery->setConfig('trustForwardedHost', true);
+		$_SERVER['HTTP_HOST']             = 'http_host';
+		$_SERVER['HTTP_X_FORWARDED_HOST'] = 'http_x_forwarded_host';
+
+		if ($ret = $this->_initNewUrlGenerator()) {
+			return $ret;
+		}
+
 		$this->assertEquals('http_x_forwarded_host', $this->_urlGenerator->getHostName());
+
+		unset($_SERVER['HTTP_X_FORWARDED_HOST']);
+
+		if ($ret = $this->_initNewUrlGenerator()) {
+			return $ret;
+		}
+
+		$this->assertEquals('http_host', $this->_urlGenerator->getHostName());
 	}
 
 	public function testGetHostNameOverride() {
@@ -1084,6 +1107,7 @@ class UrlGeneratorTest extends GalleryTestCase {
 		$this->assertEquals('override', $this->_urlGenerator->getHostName());
 		$this->assertEquals('override', $this->_urlGenerator->getHostName(false));
 		$this->assertEquals('override', $this->_urlGenerator->getHostName(true));
+		$this->assertTrue($this->_urlGenerator->isHostConfigured());
 	}
 
 	public function testGetHostNameEmbeddedOverride() {
@@ -1297,6 +1321,9 @@ class UrlGeneratorTest extends GalleryTestCase {
 	}
 
 	public function testInitDefault() {
+		global $gallery;
+
+		$gallery->setConfig('trustForwardedHost', true);
 		unset($_SERVER['HTTPS']);
 		$_SERVER['HTTP_X_FORWARDED_HOST'] = 'http_x_forwarded_host';
 		$uG                               = new GalleryUrlGenerator();
@@ -1344,6 +1371,9 @@ class UrlGeneratorTest extends GalleryTestCase {
 	}
 
 	public function testInitEmbedded() {
+		global $gallery;
+
+		$gallery->setConfig('trustForwardedHost', true);
 		$_SERVER['HTTPS']                 = 'on';
 		$_SERVER['HTTP_X_FORWARDED_HOST'] = 'http_x_forwarded_host';
 		$uG                               = new GalleryUrlGenerator();

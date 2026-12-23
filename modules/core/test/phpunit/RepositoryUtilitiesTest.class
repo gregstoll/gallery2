@@ -41,6 +41,8 @@ class RepositoryUtilitiesTest extends GalleryTestCase {
 
 		global $gallery;
 
+		$gallery->setConfig('repository.url', 'http://gallery.menalto.com/repository/');
+
 		$gallery->_storage  = new RepositoryTestStorage();
 		$this->_testStorage =& $gallery->_storage;
 		$this->_apis        = sprintf(
@@ -49,6 +51,30 @@ class RepositoryUtilitiesTest extends GalleryTestCase {
 			join('.', GalleryModule::getApiVersion()),
 			join('.', GalleryTheme::getApiVersion())
 		);
+	}
+
+	public function testDownloadDisabled() {
+		global $gallery;
+
+		$gallery->setConfig('repository.url', '');
+		// Any access to the network or file system would fail
+		$platform = new UnitTestPlatform();
+		$gallery->setPlatform($platform);
+		$utilities = new GalleryRepositoryUtilities();
+
+		$this->assertFalse(GalleryRepository::isDownloadEnabled());
+		$this->assertEquals(array(false, null), $utilities->downloadFile('http://example.com/index'));
+
+		list($ret) = $utilities->downloadAggregatePackages('released', array('test'));
+		$this->assertTrue($ret && $ret->getErrorCode() & ERROR_CONFIGURATION_REQUIRED);
+
+		GalleryRepository::clearRepositoryCache();
+		list($ret, $repositories) = GalleryRepository::getRepositories();
+
+		if ($ret) {
+			return $ret;
+		}
+		$this->assertEquals(array(), $repositories);
 	}
 
 	public function testCompareVersions() {

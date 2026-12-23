@@ -64,7 +64,19 @@ class GalleryRepository {
 	return $instance;
     }
 
-	/**
+    /**
+     * Can plugins be downloaded?  Only if a repository url is specified in config.php.
+     *
+     * @return boolean
+     * @static
+     */
+    static function isDownloadEnabled() {
+	global $gallery;
+	$repositoryUrl = $gallery->getConfig('repository.url');
+	return !empty($repositoryUrl);
+    }
+
+    /**
      * Return a set of all the repositories that are currently active.  The error count indicates
      * the number of repositories that failed to initialize for some reason (perhaps from a
      * malformed local copy of the index).  The fix for this is to download a new version of the
@@ -83,13 +95,17 @@ class GalleryRepository {
 	$cacheKey = 'GalleryRepository::getRepositories(' . join('|', $sources) .
 	    ",$repositoryClassName)";
 	if (!GalleryDataCache::containsKey($cacheKey)) {
+	    if (!GalleryRepository::isDownloadEnabled()) {
+		return array(null, array(), 0);
+	    }
+
 	    if (empty($sources)) {
 		list ($ret, $sources) =
 		    GalleryCoreApi::getPluginParameter('module', 'core', 'core.repositories');
 		if ($ret) {
 		    return array($ret, null, null);
 		}
-		$sources = array_keys(unserialize($sources));
+		$sources = array_keys(unserialize($sources, array('allowed_classes' => false)));
 	    }
 
 	    $repositories = array();
@@ -629,7 +645,7 @@ class GalleryRepository {
 	 } else {
 	    /* Unserialize descriptor. */
 	    $descriptor = array('pluginId' => $pluginId, 'pluginType' => $pluginType,
-				'contents' => unserialize($packageContents));
+				'contents' => unserialize($packageContents, array('allowed_classes' => false)));
 	}
 
 	return array(null, $descriptor);

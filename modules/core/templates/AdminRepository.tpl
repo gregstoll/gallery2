@@ -6,6 +6,14 @@
   <h2> {g->text text="Repository"} </h2>
 </div>
 
+{if !$AdminRepository.isDownloadEnabled}
+<div class="gbBlock">
+  <p class="giDescription">
+    {g->text text="Downloading plugins is disabled because the original Gallery plugin repository is no longer available.  If you have access to another repository that you trust, set repository.url in config.php."}
+  </p>
+</div>
+{else}
+
 {if !empty($status.error)}
 <div class="gbBlock">
   <h2 class="giError">
@@ -348,3 +356,4 @@
 </div>
 {/if}
 {/if} {* modules/themes are writeable *}
+{/if}
