@@ -208,6 +208,89 @@ class UserLoginControllerTest extends GalleryControllerTestCase {
 		);
 	}
 
+	/**
+	 * Store the given hash for our test user, then log in with the given password.
+	 * @return string the hash stored in the database after logging in
+	 */
+	public function _loginWithStoredHash($hash, $password, $expectSuccess = true) {
+		global $gallery;
+
+		list($ret, $lockId) = GalleryCoreApi::acquireWriteLock($this->_user->getId());
+		$this->assertTrue(empty($ret), 'lock');
+
+		list($ret, $user) = $this->_user->refresh();
+		$this->assertTrue(empty($ret), 'refresh');
+
+		$user->setHashedPassword($hash);
+		$ret = $user->save();
+		$this->assertTrue(empty($ret), 'save');
+
+		$ret = GalleryCoreApi::releaseLocks($lockId);
+		$this->assertTrue(empty($ret), 'release');
+
+		GalleryUtilities::putRequestVariable('form[action][login]', 1);
+		GalleryUtilities::putRequestVariable('form[username]', $user->getUserName());
+		GalleryUtilities::putRequestVariable('form[password]', $password);
+
+		$results = $this->handleRequest();
+		$this->assertEquals(
+			$expectSuccess ? array() : array('form[error][invalidPassword]'),
+			$results['error'],
+			'error'
+		);
+		$this->assertFalse(GalleryCoreApi::isWriteLocked($user->getId()), 'still locked');
+
+		list($ret, $user) = $user->refresh();
+		$this->assertTrue(empty($ret), 'second refresh');
+
+		if ($expectSuccess) {
+			$this->assertEquals($user->getId(), $gallery->getActiveUserId());
+			$this->assertTrue($user->isCorrectPassword($password), 'password after login');
+		}
+
+		return $user->getHashedPassword();
+	}
+
+	public function testLoginUpgradesSaltedMd5Hash() {
+		$hash = $this->_loginWithStoredHash(GalleryUtilities::md5Salt('password'), 'password');
+		$this->assertFalse(password_needs_rehash($hash, PASSWORD_DEFAULT), 'not upgraded');
+	}
+
+	public function testLoginUpgradesEntitizedHash() {
+		// Old versions hashed the entitized password; the upgraded hash is for the real one
+		$hash = $this->_loginWithStoredHash(GalleryUtilities::md5Salt('pass&amp;word'), 'pass&word');
+		$this->assertTrue(password_verify('pass&word', $hash), 'wrong password hashed');
+	}
+
+	public function testLoginUpgradesPhpassHash() {
+		$hash = $this->_loginWithStoredHash('$P$FFfHBaR3tCn6NGNEMqrhZZ/1Bi6JQ81', 'password');
+		$this->assertFalse(password_needs_rehash($hash, PASSWORD_DEFAULT), 'not upgraded');
+	}
+
+	public function testLoginKeepsCurrentHash() {
+		$current = password_hash('password', PASSWORD_DEFAULT);
+		$this->assertEquals($current, $this->_loginWithStoredHash($current, 'password'));
+	}
+
+	public function testFailedLoginKeepsOldHash() {
+		$old = GalleryUtilities::md5Salt('password');
+		$this->assertEquals($old, $this->_loginWithStoredHash($old, 'wrong', false));
+	}
+
+	public function testRehashKeepsConcurrentPasswordChange() {
+		// $this->_user still has the old hash in memory while the database gets a new password
+		$this->_user->setHashedPassword(GalleryUtilities::md5Salt('password'));
+		$new = password_hash('newPassword', PASSWORD_DEFAULT);
+		$staleUser = clone $this->_user;
+		$this->_loginWithStoredHash($new, 'newPassword');
+
+		$staleUser->rehashPasswordIfNeeded('password');
+
+		list($ret, $user) = $this->_user->refresh();
+		$this->assertTrue(empty($ret), 'refresh');
+		$this->assertEquals($new, $user->getHashedPassword());
+	}
+
 	public function testLoginInvalidUser() {
 		GalleryUtilities::putRequestVariable('form[action][login]', 1);
 		GalleryUtilities::putRequestVariable('form[username]', 'some-bogus-user');

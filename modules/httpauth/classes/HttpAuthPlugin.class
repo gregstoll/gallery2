@@ -48,7 +48,14 @@ class HttpAuthPlugin /* extends GalleryAuthPlugin */ {
 	 * We are effectively logging in on every request when we use this plugin.  We can't
 	 * post a login event each time we do this, but we need to post FailedLogin events.
 	 */
-	if (isset($user) && $user->isCorrectPassword($password)) {
+	$isCorrect = isset($user) && $user->isCorrectPassword($password);
+	if (isset($user) && !$isCorrect) {
+	    /* Depending on where PHP provides the password, it may have been entitized */
+	    $rawPassword = $password;
+	    GalleryUtilities::unsanitizeInputValues($rawPassword, false);
+	    $isCorrect = $rawPassword !== $password && $user->isCorrectPassword($rawPassword);
+	}
+	if ($isCorrect) {
 	    $ret = HttpAuthHelper::regenerateSessionIfNecessary($user);
 	    if ($ret) {
 		return array($ret, null);

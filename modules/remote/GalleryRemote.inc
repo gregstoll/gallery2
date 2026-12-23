@@ -238,6 +238,7 @@ class GalleryRemoteController extends GalleryController {
 		? GalleryUtilities::htmlEntityDecode($form['password']) : '';
 	    if (!$isDisabled && $user != null && $user->isCorrectPassword($password)) {
 		/* login successful */
+		$user = $user->rehashPasswordIfNeeded($password);
 		$gallery->setActiveUser($user);
 		$response->setProperty('server_version',
 		    sprintf('%d.%d', $grVersionCodes['MAJ'], $grVersionCodes['MIN']));
