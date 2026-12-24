@@ -30,6 +30,13 @@ GalleryCoreApi::requireOnce('modules/core/classes/GalleryToolkit.class');
 class NetPbmToolkit extends GalleryToolkit {
 
     /**
+     * Whether a jhead failure has already been logged during this request
+     * @var boolean
+     * @access private
+     */
+    static $_jheadFailureLogged = false;
+
+    /**
      * @see GalleryToolkit::getProperty
      */
     function getProperty($mimeType, $propertyName, $sourceFilename) {
@@ -585,10 +592,14 @@ class NetPbmToolkit extends GalleryToolkit {
 
 	    if (!empty($jheadPath)) {
 		$cmd = array($jheadPath . 'jhead', '-te', $sourceFilename, $tmpFilename);
-		list ($ret, $stdout, $stderr) = $this->_exec(array($cmd));
-		if ($ret) {
-		    @$platform->unlink($tmpFilename);
-		    return GalleryCoreApi::error(ERROR_TOOLKIT_FAILURE);
+		list ($success, $stdout, $stderr) = $platform->exec(array($cmd));
+		/*
+		 * The image itself was converted successfully, so losing the metadata is not
+		 * fatal.  Only log it once per request to avoid flooding the event log.
+		 */
+		if (!$success && !self::$_jheadFailureLogged) {
+		    self::$_jheadFailureLogged = true;
+		    $this->_logJheadFailure($cmd, $stderr);
 		}
 	    }
 	}
@@ -602,6 +613,22 @@ class NetPbmToolkit extends GalleryToolkit {
 	$platform->chmod($destFilename);
 
 	return null;
+    }
+
+    /**
+     * Record in the event log that jhead was unable to preserve the EXIF metadata.
+     *
+     * @param array $cmd the jhead command and its arguments
+     * @param array $stderr the lines jhead (or the shell) wrote to stderr
+     * @access private
+     */
+    function _logJheadFailure($cmd, $stderr) {
+	GalleryCoreApi::addEventLogEntry(
+	    'NetPBM Warning', 'Unable to preserve EXIF data using jhead',
+	    "The image was converted, but its EXIF data was not preserved.\n"
+	    . "Check the jhead directory in the NetPBM module settings.\n"
+	    . 'Command: ' . implode(' ', $cmd) . "\n"
+	    . 'Error output: ' . implode("\n", (array)$stderr));
     }
 
     /**
