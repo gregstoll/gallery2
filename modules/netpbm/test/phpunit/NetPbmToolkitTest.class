@@ -281,6 +281,46 @@ class NetPbmToolkitTest extends GalleryTestCase {
 		$this->assertEquals('image/jpeg', $mimeType);
 	}
 
+	// A jhead failure must not discard an image that was converted successfully
+	public function testJheadFailureIsNotFatal() {
+		NetPbmToolkit::$_jheadFailureLogged = false;
+		$toolkit                            = new NetPbmToolkitTestToolkit();
+
+		// Convert twice to make sure that the failure is only logged once
+		for ($i = 0; $i < 2; $i++) {
+			$this->_platform->_renames = array();
+			list($ret, $mimeType)      = $toolkit->performOperation(
+				'image/jpeg',
+				'rotate',
+				'testJheadFailure.jpg',
+				'testJheadFailureOutput.jpg',
+				array(90)
+			);
+
+			if ($ret) {
+				return $ret;
+			}
+
+			$this->assertEquals('image/jpeg', $mimeType);
+			$this->assertEquals(
+				array(array('TEMPFILE', 'testJheadFailureOutput.jpg')),
+				$this->_platform->_renames,
+				'converted image not kept'
+			);
+		}
+
+		$this->assertEquals(
+			array(
+				array(
+					array('/usr/local/bin/jhead', '-te', 'testJheadFailure.jpg', 'TEMPFILE'),
+					array('jhead: not found'),
+				),
+			),
+			$toolkit->_jheadFailures,
+			'logged failures'
+		);
+	}
+
 	// Ensure operation sequence is processed with one exec()
 	public function testOperationSequence() {
 		list($ret, $netPbmPath) = GalleryCoreApi::getPluginParameter('module', 'netpbm', 'path');
@@ -1079,6 +1119,20 @@ class NetPbmToolkitTest extends GalleryTestCase {
 }
 
 /**
+ * Toolkit that records jhead failures instead of writing them to the event log
+ *
+ * @package NetPbm
+ * @subpackage PHPUnit
+ */
+class NetPbmToolkitTestToolkit extends NetPbmToolkit {
+	public $_jheadFailures = array();
+
+	public function _logJheadFailure($cmd, $stderr) {
+		$this->_jheadFailures[] = array($cmd, $stderr);
+	}
+}
+
+/**
  * Test platform
  *
  * Note: this has to extend WinNtPlatform because when we're doing binary discovery
@@ -1094,6 +1148,7 @@ class NetPbmToolkitTestPlatform extends WinNtPlatform {
 	public $_test;
 	public $_netPbmPath;
 	public $_jheadPath;
+	public $_renames = array();
 
 	public function __construct($platform, &$test) {
 		$this->_platform = $platform;
@@ -1600,6 +1655,27 @@ class NetPbmToolkitTestPlatform extends WinNtPlatform {
 			return array(1, array(), array());
 		}
 
+		/** testJheadFailureIsNotFatal: jhead is missing */
+		if (serialize($cmd) == serialize(
+			array(
+				array($this->_netPbmPath . 'jpegtopnm', '--quiet', 'testJheadFailure.jpg'),
+				array($this->_netPbmPath . 'pnmflip', '-cw'),
+				array($this->_netPbmPath . 'ppmtojpeg', '--quality=75', '>', 'TEMPFILE'),
+			)
+		)
+		) {
+			return array(1, array(), array());
+		}
+
+		if (serialize($cmd) == serialize(
+			array(
+				array('/usr/local/bin/jhead', '-te', 'testJheadFailure.jpg', 'TEMPFILE'),
+			)
+		)
+		) {
+			return array(0, array(), array('jhead: not found'));
+		}
+
 		// Test binaries
 		if (sizeof($cmd) == 1 && $cmd[0][1] == '--version') {
 			switch ($cmd[0][0]) {
@@ -1658,6 +1734,8 @@ class NetPbmToolkitTestPlatform extends WinNtPlatform {
 	}
 
 	public function rename($oldName, $newName) {
+		$this->_renames[] = array($oldName, $newName);
+
 		return 1;
 	}
 

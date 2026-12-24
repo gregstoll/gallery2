@@ -51,8 +51,7 @@ a paginated theme. Build them before switching:
 
 If derivatives were built while an image toolkit was misconfigured they can
 be marked broken in the database and will not rebuild on their own. Check
-`Site Admin -> Graphics Toolkits` first — in particular, the NetPBM toolkit
-needs `jhead` present or it discards derivatives it has successfully built.
+`Site Admin -> Graphics Toolkits` first.
 
 ### 3. PHP-FPM worker count
 
