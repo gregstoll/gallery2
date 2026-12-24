@@ -149,6 +149,20 @@ for `ca_ES` locale. Add a line like it using your locale:
 
 Tools for release management are on folder `lib/tools/release`.
 
+## MANIFEST files
+
+The installer and upgrader use the `MANIFEST` files to warn about missing, modified and old files.
+You don't need to update them yourself: a GitHub Action (`.github/workflows/update-manifests.yml`)
+regenerates them after every push to `main`.
+
+To regenerate them locally, stage your changes with `git add` and run:
+
+```shell
+php lib/tools/release/make-manifest.php
+```
+
+Add `--check` to list the files that are out of date without changing them.
+
 # Translation tools
 
 Tools for release management are on folder `lib/tools/po`.
