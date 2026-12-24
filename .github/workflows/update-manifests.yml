@@ -1,0 +1,35 @@
+name: Update MANIFEST files
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-manifests
+
+jobs:
+  update:
+    # Don't add commits to the main branch of forks
+    if: github.repository == 'gregstoll/gallery2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The latest commit, which may be newer than the one that triggered this run
+          ref: main
+      - name: Regenerate MANIFEST files
+        run: php lib/tools/release/make-manifest.php
+      - name: Commit and push any changes
+        run: |
+          git add -- MANIFEST 'modules/*/MANIFEST' 'themes/*/MANIFEST'
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update MANIFEST files'
+          git push origin HEAD:main
